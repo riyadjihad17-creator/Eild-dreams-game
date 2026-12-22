@@ -1163,32 +1163,45 @@ const spawnLocations={
  ocean:{x:48,z:52,label:'OCEAN EDGE'}
 };
 window.WD_START_SELECTED_WORLD=(id)=>{
- const chosen=spawnLocations[id]; if(!chosen)return;
+ const chosen=spawnLocations[id];
  const confirmSpawn=document.getElementById('wdConfirmSpawn');
  const choice=document.getElementById('wdSpawnChoice');
  const overlay=document.getElementById('wdMapOverlay');
+ const fail=(err)=>{
+  console.error('World start failed:',err);
+  if(confirmSpawn){confirmSpawn.disabled=false;confirmSpawn.textContent='RETRY GENERATE WORLD';}
+  if(choice)choice.textContent='গেম শুরু হয়নি। আবার চেষ্টা করো।';
+  window.WD_GAME_STARTING=false;
+ };
+ if(!chosen){fail(new Error('Unknown spawn location: '+id));return;}
+ if(window.WD_GAME_STARTING||window.WD_GAME_LOOP_STARTED)return;
+ window.WD_GAME_STARTING=true;
  if(confirmSpawn){confirmSpawn.disabled=true;confirmSpawn.textContent='GENERATING WORLD…';}
+ if(choice)choice.textContent='WORLD GENERATING · '+chosen.label;
  try{
+  if(!renderer||!scene||!camera||!player||typeof loop!=='function')throw new Error('3D game systems are not ready');
   const ground=hillHeight(chosen.x,chosen.z);
   player.position.set(chosen.x,ground,chosen.z);
-  if(typeof cat!=='undefined')cat.position.set(chosen.x+1.8,ground,chosen.z+1.2);
+  if(typeof cat!=='undefined'&&cat)cat.position.set(chosen.x+1.8,ground,chosen.z+1.2);
   camera.position.set(chosen.x+Math.sin(camYaw)*8,ground+5.2,chosen.z+Math.cos(camYaw)*8);
   camera.lookAt(new THREE.Vector3(chosen.x,ground+1.1,chosen.z));
   camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
   renderer.render(scene,camera);
   if(confirmSpawn)confirmSpawn.textContent='WORLD GENERATED ✓';
   if(choice)choice.textContent='✓ WORLD GENERATED · '+chosen.label;
-  setTimeout(()=>{
-   if(overlay)overlay.style.display='none';
-   if(wdIntro)wdIntro.style.display='none';
-   document.body.classList.remove('wd-menu');
-   requestAnimationFrame(loop);
-  },650);
- }catch(err){
-  console.error('World start failed:',err);
-  if(confirmSpawn){confirmSpawn.disabled=false;confirmSpawn.textContent='RETRY GENERATE WORLD';}
-  if(choice)choice.textContent='World start failed. আবার চেষ্টা করো।';
- }
+  requestAnimationFrame(()=>{
+   try{
+    if(overlay)overlay.style.display='none';
+    if(wdIntro)wdIntro.style.display='none';
+    document.body.classList.remove('wd-menu');
+    window.WD_GAME_LOOP_STARTED=true;
+    window.WD_GAME_STARTING=false;
+    if(typeof loop==='function')loop();
+    else throw new Error('Game loop is unavailable');
+   }catch(err){window.WD_GAME_LOOP_STARTED=false;fail(err);}
+  });
+ }catch(err){fail(err);}
 };
 if(window.WD_PENDING_SPAWN)window.WD_START_SELECTED_WORLD(window.WD_PENDING_SPAWN);
 
