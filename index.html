@@ -133,7 +133,7 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
 </div></div>
 <div id="wdShareToast" role="status" aria-live="polite"></div>
  <button id="gameShareBtn" type="button" aria-label="Share WILD DREAMS with friends">↗ &nbsp; SHARE</button>
-<div id="wdSharePanel" role="dialog" aria-modal="true"><div id="wdShareCard"><h2>SHARE WILD DREAMS</h2><p>বন্ধুদের এই লিংক পাঠাও। তারা গেমটি খুলে পরীক্ষা করতে পারবে।</p><input id="wdShareUrl" readonly value="https://riyadjihad17-creator.github.io/Eild-dreams-game/"><button class="wdShareAction" id="wdCopyLink" type="button">COPY GAME LINK</button><button class="wdShareAction wdShareSecondary" id="wdShareNow" type="button">SHARE NOW ↗</button><button class="wdShareAction wdShareSecondary" id="wdShareClose" type="button">CLOSE</button><p id="wdShareStatus" role="status"></p></div></div>
+
 <div class="wdOverlay" id="wdMapOverlay" role="dialog" aria-modal="true" aria-label="World map preview">
  <div class="wdOverlayCard">
   <h2 class="wdOverlayTitle">WORLD MAP</h2>
@@ -158,30 +158,36 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
  </div>
 </div>
 <script>
-/* Keep menu and sharing usable even if the 3D library fails to load. */
+/* Native Android share sheet: lets the player choose WhatsApp/Messenger and then a recipient. */
 (()=>{
- const $=id=>document.getElementById(id);
- const panel=$('wdSharePanel'), status=$('wdShareStatus'), url='https://riyadjihad17-creator.github.io/Eild-dreams-game/';
- const open=()=>{if(panel)panel.style.display='flex';};
- const close=()=>{if(panel)panel.style.display='none';};
- const copy=async()=>{
-  const field=$('wdShareUrl');
-  try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(url);else throw new Error('clipboard unavailable');if(status)status.textContent='লিংক কপি হয়েছে। বন্ধুদের Chat-এ Paste করো।';}
-  catch(e){if(field){field.value=url;field.focus();field.select();if(status)status.textContent='লিংকটি সিলেক্ট করা আছে—Copy করে বন্ধুদের পাঠাও।';}}
+ const url='https://riyadjihad17-creator.github.io/Eild-dreams-game/';
+ const toast=document.getElementById('wdShareToast');
+ let toastTimer;
+ const showToast=message=>{
+  if(!toast)return;
+  toast.textContent=message;
+  toast.style.display='block';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{toast.style.display='none';},6500);
  };
- const share=async()=>{
-  if(navigator.share){try{await navigator.share({title:'WILD DREAMS',text:'WILD DREAMS গেমটি পরীক্ষা করো।',url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
-  open();
+ const share=()=>{
+  const data={title:'WILD DREAMS',text:'WILD DREAMS গেমটি খেলো এবং আমাকে তোমার মতামত জানাও!',url};
+  if(navigator.share){
+   try{
+    const result=navigator.share(data);
+    if(result&&typeof result.catch==='function')result.catch(err=>{
+     if(err&&err.name!=='AbortError')showToast('Share চালু হয়নি। Chrome-এর Share অপশন আবার চেষ্টা করো।');
+    });
+   }catch(err){showToast('এই ব্রাউজারে Share চালু হয়নি। Chrome দিয়ে গেমটি খোলো।');}
+  }else{
+   showToast('এই ব্রাউজারে সরাসরি Share নেই। Android Chrome-এ গেমটি খুলে আবার চেষ্টা করো।');
+  }
  };
- $('wdShare')?.addEventListener('click',open);
- $('gameShareBtn')?.addEventListener('click',open);
- $('wdCopyLink')?.addEventListener('click',copy);
- $('wdShareNow')?.addEventListener('click',share);
- $('wdShareClose')?.addEventListener('click',close);
- panel?.addEventListener('click',e=>{if(e.target===panel)close();});
- $('wdWorldMap')?.addEventListener('click',()=>{const el=$('wdMapOverlay');if(el)el.style.display='flex';});
- $('wdSettings')?.addEventListener('click',()=>{const el=$('wdSettingsOverlay');if(el)el.style.display='flex';});
- document.querySelectorAll('[data-wd-close]').forEach(b=>b.addEventListener('click',()=>{const el=$(b.dataset.wdClose);if(el)el.style.display='none';}));
+ document.getElementById('wdShare')?.addEventListener('click',share);
+ document.getElementById('gameShareBtn')?.addEventListener('click',share);
+ document.getElementById('wdWorldMap')?.addEventListener('click',()=>{const el=document.getElementById('wdMapOverlay');if(el)el.style.display='flex';});
+ document.getElementById('wdSettings')?.addEventListener('click',()=>{const el=document.getElementById('wdSettingsOverlay');if(el)el.style.display='flex';});
+ document.querySelectorAll('[data-wd-close]').forEach(b=>b.addEventListener('click',()=>{const el=document.getElementById(b.dataset.wdClose);if(el)el.style.display='none';}));
 })();
 </script>
 <div id="rotateNotice"><div class="rotateCard">
@@ -998,10 +1004,6 @@ const gameShareBtn=document.getElementById('gameShareBtn');
 const wdSharePanel=document.getElementById('wdSharePanel');
 const wdShareUrl=document.getElementById('wdShareUrl');
 const wdShareStatus=document.getElementById('wdShareStatus');
-function openSharePanel(){if(wdSharePanel)wdSharePanel.style.display='flex';}
-function closeSharePanel(){if(wdSharePanel)wdSharePanel.style.display='none';}
-async function copyGameLink(){const url='https://riyadjihad17-creator.github.io/Eild-dreams-game/';try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(url);else{wdShareUrl.focus();wdShareUrl.select();if(!document.execCommand('copy'))throw new Error('copy failed');}wdShareStatus.textContent='লিংক কপি হয়েছে। বন্ধুদের Chat-এ Paste করো।';}catch(e){wdShareStatus.textContent='লিংকটি বক্সে আছে—চেপে ধরে Select All করে Copy করো।';wdShareUrl.focus();wdShareUrl.select();}}
-async function shareWildDreams(){const url='https://riyadjihad17-creator.github.io/Eild-dreams-game/';if(navigator.share){try{await navigator.share({title:'WILD DREAMS',text:'Try my WILD DREAMS game and tell me what bugs you find!',url:url});}catch(e){if(e&&e.name==='AbortError')return;openSharePanel();wdShareStatus.textContent='ফোনের Share অপশন চালু হয়নি। COPY GAME LINK ব্যবহার করো।';}}else openSharePanel();}
 /* Menu, map and share handlers are registered before the 3D engine initializes. */
 let wdQualityIndex=1;
 const wdQualityButton=document.getElementById('wdQuality');
