@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>WILD DREAMS — Master Build (100% Prototype · Analog Joystick + Camera Relative Controls)</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;font-family:system-ui,Arial;touch-action:none;overscroll-behavior:none}
+#hud{position:fixed;top:10px;left:10px;color:white;background:#10251dcc;padding:9px 12px;border-radius:12px;font-size:13px;z-index:3}
+#help{position:fixed;top:10px;right:10px;color:white;background:#10251dcc;padding:8px 10px;border-radius:12px;font-size:12px;z-index:3;max-width:48%;text-align:right}
+#pad{position:fixed;bottom:22px;left:20px;width:142px;height:142px;border-radius:50%;z-index:8;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(circle,#ffffff18 0 35%,#102b3877 36% 68%,#ffffff22 69% 71%,#102b3877 72%);border:1px solid #ffffff88;box-shadow:0 4px 18px #0005;display:grid;place-items:center}
+#stickKnob{width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#e8f6ffdd,#7296adcc);border:2px solid #ffffffcc;box-shadow:0 4px 14px #0008;transform:translate(0,0);pointer-events:none}
+.ctrl{border:1px solid #ffffff88;border-radius:14px;background:#132c3dbb;color:white;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
+#jump{position:fixed;right:22px;bottom:112px;width:76px;height:76px;border-radius:50%;z-index:4}
+#look{position:fixed;right:15px;bottom:198px;color:#fff;background:#132c3dbb;padding:7px 10px;border-radius:10px;font-size:11px;z-index:4}
+</style>
+
+<style>
+#systems{position:fixed;right:10px;top:74px;z-index:6;display:flex;flex-direction:column;gap:6px;max-width:118px}
+.sysbtn{border:1px solid #ffffff88;border-radius:10px;background:#102b38e8;color:#fff;padding:8px 9px;font-size:11px;font-weight:700}
+#systemPanel{position:fixed;right:10px;top:270px;z-index:6;background:#10251de8;color:#fff;border:1px solid #ffffff55;border-radius:12px;padding:9px;width:176px;font-size:11px;line-height:1.45;max-height:34vh;overflow:auto}
+#systemPanel button,#systemPanel select{font-size:12px;margin:4px 0;padding:7px;border-radius:7px;border:1px solid #ffffff66;background:#274653;color:#fff}
+#systemPanel .muted{color:#c7d7d0}
+#progressHud{position:fixed;left:10px;top:190px;z-index:4;background:#10251ddd;color:white;padding:7px 9px;border-radius:10px;font-size:11px;line-height:1.45}
+#toast{position:fixed;left:50%;bottom:205px;transform:translateX(-50%);z-index:10;background:#10251df0;color:white;padding:8px 12px;border-radius:12px;font-size:12px;max-width:80vw;text-align:center;display:none}
+@media(max-width:420px){#systems{top:76px;right:7px;max-width:104px}#systemPanel{right:7px;top:260px;width:154px}#combatHud{top:100px;min-width:120px}#progressHud{top:196px;max-width:130px}#help{max-width:43%;font-size:10px}}
+</style>
+
+
+<style>
+#inventoryOverlay{position:fixed;inset:0;z-index:30;display:none;background:#07131bdc;color:#fff;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
+#inventoryCard{width:min(760px,96vw);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#173344f5,#0d1e29f5);border:1px solid #a9d2dd88;border-radius:18px;padding:14px;box-shadow:0 12px 40px #0009;touch-action:pan-y}
+#inventoryHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+#inventoryColumns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.invSection{background:#ffffff0d;border:1px solid #ffffff33;border-radius:12px;padding:10px;min-height:180px}
+.invSection h3{margin:0 0 8px;font-size:14px}
+.invGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.invItem{border:1px solid #ffffff40;border-radius:9px;background:#29495b;color:white;padding:8px 6px;text-align:left;font-size:12px;min-height:54px}
+.invItem small{display:block;color:#c9dce5;margin-top:3px}.invItem .invMark{display:inline-grid;place-items:center;width:29px;height:29px;margin-right:7px;vertical-align:middle;border-radius:9px;background:linear-gradient(145deg,#d6edf633,#6fb1c733);border:1px solid #c8e8f055;font-size:19px}.invItem .invShort{font-weight:800;letter-spacing:.2px}.invItem{display:flex;align-items:center;gap:5px;min-height:58px}
+.invActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.invActions button,#inventoryClose{border:1px solid #ffffff66;border-radius:9px;background:#386276;color:white;padding:8px 10px;font-weight:650}
+#invHint{font-size:11px;color:#c6d9e1;margin:9px 0 0}.invQuick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.invQuick button{min-height:42px;border:1px solid #ffffff55;border-radius:9px;background:#203f4e;color:white;font-size:11px;padding:5px}.invQuick button.active{outline:2px solid #f5d36b}.invHint{font-size:11px;color:#d8e8ef;margin-top:6px}
+@media(max-width:480px){#inventoryColumns{grid-template-columns:1fr}#inventoryCard{max-height:92vh;padding:10px}.invSection{min-height:125px}}
+</style>
+
+
+<style>
+/* Landscape-first mobile play layout */
+#rotateNotice{display:none;position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at center,#24495b,#07131b 75%);color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
+#rotateNotice .rotateCard{max-width:420px;background:#102b38ee;border:1px solid #ffffff55;border-radius:20px;padding:24px;box-shadow:0 12px 40px #0008}
+#rotateNotice .rotateIcon{font-size:54px;line-height:1.2;margin-bottom:12px}
+#rotateNotice button{margin-top:16px;border:1px solid #ffffff77;border-radius:12px;background:#356b42;color:white;padding:12px 18px;font-size:16px;font-weight:700}
+@media (orientation:portrait){#rotateNotice{display:flex}}
+@media (orientation:landscape) and (max-height:500px){#hud{top:6px;left:7px;font-size:11px;padding:6px 8px}#combatHud{top:58px!important;left:7px!important;font-size:10px!important;min-width:120px!important;padding:5px 7px!important}#progressHud{top:150px;left:7px;font-size:10px}#help{top:6px;right:7px;font-size:10px;max-width:36%}#systems{top:58px;right:7px;max-width:112px;gap:4px}#systemPanel{top:210px;right:7px;width:155px}#pad{width:112px;height:112px;left:14px;bottom:12px}#stickKnob{width:48px;height:48px}#jump{right:16px;bottom:75px;width:64px;height:64px}#look{right:10px;bottom:145px;font-size:10px}#attack{right:16px!important;bottom:10px!important;width:72px!important;height:52px!important}#command{right:96px!important;bottom:10px!important;width:72px!important;height:48px!important}#creaturePanel{bottom:8px!important;left:135px!important;max-width:30%!important;font-size:10px!important}#toast{bottom:130px}}
+#craftOverlay{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;background:#06131bdc;color:#fff}
+#craftCard{width:min(720px,96vw);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#183b46,#0b202b);border:1px solid #ffffff55;border-radius:18px;padding:14px;box-shadow:0 12px 40px #0009}
+#recipeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.recipe{display:flex;align-items:center;gap:9px;text-align:left;color:#fff;background:#254958;border:1px solid #ffffff44;border-radius:11px;padding:10px;min-height:68px}
+.recipe .rIcon{font-size:27px}.recipe small{display:block;color:#c8dce4;margin-top:3px;line-height:1.35}
+#craftClose{float:right;background:#386276;color:#fff;border:1px solid #ffffff66;border-radius:8px;padding:8px 11px}
+#storagePanel{margin-top:12px;padding:10px;border:1px solid #ffffff33;border-radius:12px;background:#ffffff0b}
+@media(max-width:480px){#recipeGrid{grid-template-columns:1fr}}
+</style>
+
+</head>
+<body>
+<div id="rotateNotice"><div class="rotateCard"><div class="rotateIcon">📱 ↻</div><h2 style="margin:0 0 8px">WILD DREAMS</h2><div>গেমটি আড়াআড়ি করে খেলতে ফোনটি Landscape Mode-এ ঘোরাও।</div><button id="landscapeBtn">Landscape-এ খেলব</button><div style="font-size:11px;color:#c9dce5;margin-top:10px">ফোনের Auto-rotate চালু রাখো।</div></div></div>
+
+<div id="hud"><b>WILD DREAMS</b> · Prototype Build 100% · Analog Joystick + Camera Relative Controls<br><span id="status">Explore · Build · Progress</span></div>
+<div id="help">বাম জয়স্টিক দিয়ে চলাফেরা · ডান পাশে সোয়াইপ করে ক্যামেরা ঘোরাও · নিচ থেকে ওপর সোয়াইপে INVENTORY · কাছে গিয়ে CHOP / MINE চাপো<br>Forest · Snow · Desert · Volcano · Island</div>
+<div id="pad" role="application" aria-label="Movement joystick"><div id="stickKnob"></div></div>
+<button class="ctrl" id="jump">JUMP</button><div id="look">বাম জয়স্টিক: চলাফেরা · ডান পাশে টেনে ক্যামেরা ঘোরাও</div>
+<div id="creaturePanel" style="position:fixed;left:10px;bottom:12px;z-index:3;background:#10251dcc;color:#fff;padding:8px 10px;border-radius:10px;font-size:11px;max-width:48%;line-height:1.45">বন্য প্রাণী: কাছাকাছি গেলে নাম দেখা যাবে</div>
+<div id="combatHud" style="position:fixed;left:10px;top:88px;z-index:4;background:#10251ddd;color:white;padding:8px 10px;border-radius:10px;font-size:12px;min-width:145px;line-height:1.6">
+  <b>Player HP</b> <span id="playerHp">100</span>/100
+  <div style="height:6px;background:#53616a;border-radius:6px;overflow:hidden"><div id="playerHpBar" style="height:100%;width:100%;background:#53c77a"></div></div>
+  <b>Training Guardian</b> <span id="enemyHp">100</span>/100
+  <div style="height:6px;background:#53616a;border-radius:6px;overflow:hidden"><div id="enemyHpBar" style="height:100%;width:100%;background:#e8a34a"></div></div>
+  <div id="combatMessage">Combat practice ready</div>
+</div>
+<button class="ctrl" id="attack" style="position:fixed;right:22px;bottom:24px;width:78px;height:64px;z-index:5;font-size:15px">ATTACK</button>
+<button class="ctrl" id="command" style="position:fixed;right:112px;bottom:28px;width:82px;height:54px;z-index:5;font-size:12px">PET: OFF</button>
+
+<div id="systems">
+ <button class="sysbtn" id="gatherBtn" style="font-size:13px;padding:10px 12px;background:#356b42">🪓 CHOP / GATHER</button>
+ <button class="sysbtn" id="buildBtn">BUILD BASE</button>
+ <button class="sysbtn" id="craftBtn">CRAFT</button>
+ <button class="sysbtn" id="interactBtn">INTERACT</button>
+ <button class="sysbtn" id="panelBtn">BAG / QUEST</button>
+</div>
+<div id="progressHud">Level <b id="levelText">1</b> · XP <span id="xpText">0</span>/100<br>Wood <span id="woodText">0</span> · Stone <span id="stoneText">0</span><br>Captured <span id="capturedText">0</span></div>
+<div id="systemPanel" style="display:none">
+ <b>ADVENTURER'S JOURNAL</b>
+ <div id="inventoryText">Inventory: empty</div>
+ <hr style="border-color:#ffffff44">
+ <b>Quest</b>
+ <div id="questText">Explore and gather your first resources.</div>
+ <div class="muted" id="baseText">Base: not built</div>
+ <hr style="border-color:#ffffff44">
+ <label>Graphics <select id="qualitySelect"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></label><br>
+ <button id="saveBtn">SAVE</button><button id="loadBtn">LOAD</button>
+ <button id="weatherBtn">WEATHER: CLEAR</button>
+ <button id="timeBtn">TIME: DAY</button>
+ <div class="muted">Single-player prototype. Online multiplayer/server is not connected.</div>
+</div>
+
+<div id="inventoryOverlay" aria-hidden="true">
+ <div id="inventoryCard">
+  <div id="inventoryHeader"><div><b>WILD DREAMS · INVENTORY</b><div style="font-size:11px;color:#c6d9e1">Main Inventory ও Backpack আলাদা</div></div><button id="inventoryClose">CLOSE ✕</button></div>
+  <div id="inventoryColumns">
+   <section class="invSection"><h3>Main Inventory <span id="mainCount"></span></h3><div class="invGrid" id="mainItems"></div></section>
+   <section class="invSection"><h3>Backpack <span id="backpackCount"></span></h3><div class="invGrid" id="backpackItems"></div></section>
+  </div>
+  <div class="invActions"><button id="invTransfer">TRANSFER ⇄</button><button id="invUse">USE</button><button id="invEquip">EQUIP / UNEQUIP</button><button id="invQuick">SET QUICK SLOT</button><button id="invDrop">DROP</button><button id="invSort">SORT</button></div>
+  <div id="quickSlots" class="invQuick"></div><div id="equipStatus" class="invHint"></div>
+  <div id="invHint">আইটেমে ট্যাপ করে নির্বাচন করো। Backpack-এর খাবার/Potion সরাসরি USE করা যাবে। Axe/Weapon/Tool আগে Main Inventory-তে Transfer করো।</div>
+ </div>
+</div>
+
+<div id="craftOverlay" aria-hidden="true"><div id="craftCard"><button id="craftClose">CLOSE ✕</button><h2 style="margin:0 0 5px">🛠️ CRAFTING & WORKSHOP</h2><div id="craftSubtitle" style="font-size:12px;color:#c8dce4">Recipe বেছে Craft করো। প্রয়োজনীয় উপকরণ Backpack থেকে খরচ হবে।</div><div id="recipeGrid"></div><div id="storagePanel"><b>📦 STORAGE CHEST</b><div id="storageText" style="font-size:12px;margin:6px 0">Chest তৈরি করতে Base-এর কাছে থাকো।</div><button id="storageDeposit" class="sysbtn">DEPOSIT MATERIALS</button><button id="storageWithdraw" class="sysbtn">WITHDRAW MATERIALS</button></div></div></div>
+<div id="toast"></div>
+
+<!-- Three.js primary CDN + independent fallback CDN. Both use the same pinned version. -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.149.0/build/three.min.js';"></script>
+<script>if(!window.THREE){document.write('<script src="https://unpkg.com/three@0.149.0/build/three.min.js"><\/script>');}</script>
+<script>
+(() => {
+if(!window.THREE){
+ const notice=document.createElement('div');
+ notice.style.cssText='position:fixed;inset:12% 5%;z-index:9998;display:grid;place-items:center;text-align:center;padding:24px;border:1px solid #8bb5c7;border-radius:18px;background:#102b38;color:white;font:16px system-ui;';
+ notice.innerHTML='<div><h2>3D World লোড হয়নি</h2><p>ইন্টারনেট সংযোগ পরীক্ষা করে Chrome-এ ফাইলটি আবার খোলো। Three.js লাইব্রেরি লোড না হলে 3D মাটি, Player ও Creature দেখা যাবে না।</p><button onclick="location.reload()" style="padding:12px 18px;border-radius:10px">আবার চেষ্টা করো</button></div>';
+ document.body.appendChild(notice); return;
+}
+document.getElementById('landscapeBtn').addEventListener('click',async()=>{
+ const notice=document.getElementById('rotateNotice');
+ try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){}
+ try{if(screen.orientation&&screen.orientation.lock){await screen.orientation.lock('landscape');notice.style.display='none';toast('Landscape mode চালু হয়েছে');return;}}catch(e){}
+ notice.querySelector('.rotateCard div:nth-of-type(2)').textContent='এই ব্রাউজার/ফাইল ভিউয়ার থেকে জোর করে Landscape করা যাচ্ছে না। ফোনের Quick Settings খুলে Auto-rotate চালু করো, তারপর ফোনটি আড়াআড়ি ঘোরাও। Chrome-এ ফাইলটি খুলে চেষ্টা করো।';
+});
+function updateRotateNotice(){const n=document.getElementById('rotateNotice');if(innerWidth>innerHeight)n.style.display='none';else n.style.display='flex';}
+addEventListener('orientationchange',updateRotateNotice);addEventListener('resize',updateRotateNotice);
+
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc9dd); scene.fog=new THREE.Fog(0x9fc9dd,45,145);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,260);
+let renderer;
+try {
+ renderer=new THREE.WebGLRenderer({antialias:true});
+} catch(err) {
+ const notice=document.createElement('div');
+ notice.style.cssText='position:fixed;inset:0;z-index:9998;display:grid;place-items:center;background:#102b38;color:white;padding:22px;text-align:center;font:16px system-ui;';
+ notice.innerHTML='<div><h2>3D Graphics চালু হয়নি</h2><p>এই ফোন/ব্রাউজারে WebGL বন্ধ থাকতে পারে। Chrome-এ খুলে আবার চেষ্টা করো।</p><button onclick="location.reload()" style="padding:12px 18px;border-radius:10px">আবার চেষ্টা</button></div>';
+ document.body.appendChild(notice); return;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.domElement.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0;';
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff3ff,0x536044,2));
+const sun=new THREE.DirectionalLight(0xfff1d6,2.2); sun.position.set(-25,45,20); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const groundMat=mat(0x557b3e), roadMat=mat(0x9a8b70), rockMat=mat(0x777b7b), barkMat=mat(0x65452b), leafMat=mat(0x285b35), skinMat=mat(0xd6a477), shirtMat=mat(0x315b9a), pantsMat=mat(0x28313d), catMat=mat(0xc9a36b);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),groundMat); ground.rotation.x=-Math.PI/2; ground.position.y=-1.0; ground.receiveShadow=true; scene.add(ground);
+
+// Rolling green mountain hills with a walkable, continuous height field.
+const hills=[
+ {x:-22,z:-18,rx:17,rz:15,h:12},{x:22,z:-27,rx:18,rz:16,h:16},
+ {x:43,z:7,rx:17,rz:18,h:13},{x:-42,z:20,rx:19,rz:17,h:15},
+ {x:5,z:42,rx:22,rz:16,h:11},
+ {x:65,z:-55,rx:20,rz:22,h:19},{x:-72,z:-55,rx:23,rz:20,h:21},
+ {x:72,z:55,rx:24,rz:19,h:8},{x:-72,z:52,rx:21,rz:22,h:14}
+];
+function hillHeight(x,z){
+ let y=0;
+ for(const h of hills){
+  const dx=(x-h.x)/h.rx,dz=(z-h.z)/h.rz,d=dx*dx+dz*dz;
+  if(d<1){const f=1-d;y=Math.max(y,h.h*f*f);}
+ }
+ return y;
+}
+function biomeAt(x,z){
+ if(z>63)return 'ocean-coast';
+ if(x < -48 && z < 12)return 'volcano';
+ if(x > 48 && z > -5)return 'desert';
+ if(z < -42 && x > -8)return 'snow';
+ if(x < -48 && z >= 12)return 'island';
+ return 'forest';
+}
+const biomeColors={forest:new THREE.Color(0x668b49),snow:new THREE.Color(0xd7e5e8),desert:new THREE.Color(0xc7a15d),volcano:new THREE.Color(0x514b49),island:new THREE.Color(0x719b69),'ocean-coast':new THREE.Color(0x9aab75)};
+const terrainGeo=new THREE.PlaneGeometry(220,220,150,150); terrainGeo.rotateX(-Math.PI/2);
+const pos=terrainGeo.attributes.position, colors=[];
+for(let i=0;i<pos.count;i++){
+ const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,z>65?-0.28:hillHeight(x,z));
+ const c=biomeColors[biomeAt(x,z)];colors.push(c.r,c.g,c.b);
+}
+terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainGeo.computeVertexNormals();
+const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true})); terrain.receiveShadow=true; scene.add(terrain);
+// Distant ocean band and shoreline: visual boundary for the coastal region.
+const ocean=new THREE.Mesh(new THREE.PlaneGeometry(220,55),new THREE.MeshStandardMaterial({color:0x287eaa,roughness:.28,metalness:.05}));
+ocean.rotation.x=-Math.PI/2;ocean.position.set(0,-.12,88);scene.add(ocean);
+const shore=new THREE.Mesh(new THREE.PlaneGeometry(220,9),new THREE.MeshStandardMaterial({color:0xd6c18b,roughness:1}));
+shore.rotation.x=-Math.PI/2;shore.position.set(0,-.02,61);scene.add(shore);
+
+// Flat, ground-hugging road ribbon (not a tube).
+function makeRoad(points,width){
+ const verts=[],idx=[];
+ for(let i=0;i<points.length;i++){
+  const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
+  const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1,nx=-dz/len,nz=dx/len;
+  const y=hillHeight(p.x,p.z)+.035;
+  verts.push(p.x+nx*width/2,y,p.z+nz*width/2,p.x-nx*width/2,y,p.z-nz*width/2);
+  if(i<points.length-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9b896c,roughness:1,side:THREE.DoubleSide}));scene.add(m);
+}
+const roadPts=[];for(let z=45;z>=-48;z-=4)roadPts.push({x:Math.sin(z*.045)*5,z});makeRoad(roadPts,5.2);
+
+// obstacles: tree trunks and stones share circular ground collision.
+const obstacles=[];
+const harvestableTrees=[];
+const treeEffects=[];
+const droppedWood=[];
+function addTree(x,z,s=1){
+ const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.34*s,2.5*s,7),barkMat);trunk.position.y=1.25*s;trunk.castShadow=true;g.add(trunk);
+ const crown=new THREE.Mesh(new THREE.ConeGeometry(1.35*s,3.2*s,7),leafMat);crown.position.y=3.1*s;crown.castShadow=true;g.add(crown);
+ const crown2=new THREE.Mesh(new THREE.ConeGeometry(1.05*s,2.5*s,7),mat(0x356d3c));crown2.position.y=4.1*s;g.add(crown2);scene.add(g);
+ obstacles.push({x,z,r:.85*s,kind:'tree',group:g});
+ harvestableTrees.push({x,z,s,group:g,hits:0,active:true,obstacle:obstacles[obstacles.length-1],falling:false,fallProgress:0,fallDir:Math.random()<.5?-1:1,wobble:0});
+}
+const harvestableRocks=[];
+function addRock(x,z,s=1){
+ const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),rockMat);m.position.y=.65*s;m.scale.set(1.1*s,.75*s,.9*s);m.rotation.set(.2,.4,.1);m.castShadow=true;m.receiveShadow=true;g.add(m);scene.add(g);
+ const obstacle={x,z,r:1.05*s};obstacles.push(obstacle);harvestableRocks.push({x,z,s,group:g,active:true,hits:0,obstacle});
+}
+for(const [x,z,s] of [[4,7,1],[-5,15,1],[8,20,.95],[-10,-5,1.2],[-15,9,1],[-32,-12,1.3],[14,-12,1.1],[30,-4,1.3],[37,18,1],[-35,34,1.2],[12,31,1],[50,-20,1.2],[-5,-38,1]])addTree(x,z,s);
+for(const [x,z,s] of [[-3,7,.95],[10,12,1],[-5,-14,1.2],[8,-22,1.1],[26,5,1.4],[-28,4,1.3],[2,24,1],[42,30,1.2],[-44,-24,1.1],[18,43,1.4]])addRock(x,z,s);
+// Biome dressing: snow pines, desert cacti, volcanic basalt and island palms.
+function addPine(x,z,s=1){
+ const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.25*s,2.1*s,7),barkMat);trunk.position.y=1.05*s;g.add(trunk);
+ for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry((1.15-i*.22)*s,2.1*s,7),mat(0x42645d));cone.position.y=(2.1+i*.75)*s;g.add(cone);}
+ scene.add(g);obstacles.push({x,z,r:.72*s});
+}
+function addCactus(x,z,s=1){
+ const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const green=mat(0x39734b);
+ const stem=new THREE.Mesh(new THREE.CylinderGeometry(.25*s,.3*s,2.3*s,8),green);stem.position.y=1.15*s;g.add(stem);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.12*s,.14*s,1.0*s,7),green);arm.position.set(.38*s,1.1*s,0);arm.rotation.z=-.65;g.add(arm);
+ scene.add(g);obstacles.push({x,z,r:.52*s});
+}
+function addBasalt(x,z,s=1){
+ const y=hillHeight(x,z),m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),mat(0x343638));m.position.set(x,y+.7*s,z);m.scale.set(.85*s,1.25*s,.8*s);m.rotation.y=.7;m.castShadow=true;scene.add(m);obstacles.push({x,z,r:.9*s});
+}
+function addPalm(x,z,s=1){
+ const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18*s,.3*s,3.3*s,7),barkMat);trunk.position.y=1.65*s;g.add(trunk);
+ for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.22*s,2.4*s,5),mat(0x347447));leaf.position.y=3.25*s;leaf.rotation.z=Math.PI/2;leaf.rotation.y=i*Math.PI*2/7;leaf.scale.set(1,1,.65);g.add(leaf);}
+ scene.add(g);obstacles.push({x,z,r:.55*s});
+}
+for(const [x,z,s] of [[58,-57,1.2],[76,-48,1],[89,-66,1.1],[52,-78,1.3]])addPine(x,z,s);
+for(const [x,z,s] of [[58,8,1],[72,18,1.2],[88,34,1],[54,42,.9],[96,4,1.1]])addCactus(x,z,s);
+for(const [x,z,s] of [[-62,-30,1.1],[-80,-18,1.3],[-55,-67,1.2],[-91,-48,1]])addBasalt(x,z,s);
+for(const [x,z,s] of [[-76,35,1.1],[-88,53,1.2],[-57,48,1],[72,51,1.1]])addPalm(x,z,s);
+// Simple region signposts help identify the currently explored biome.
+function addSign(x,z,label){const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,1.8,6),barkMat);post.position.y=.9;g.add(post);const board=new THREE.Mesh(new THREE.BoxGeometry(2.6,.65,.14),mat(0x59452e));board.position.y=1.65;g.add(board);scene.add(g);}
+addSign(0,0,'Forest');addSign(67,-32,'Snow');addSign(70,30,'Desert');addSign(-70,-22,'Volcano');addSign(-72,40,'Island');
+
+// Player: separate head, torso and legs.
+const player=new THREE.Group();scene.add(player);
+const playerBody=new THREE.Group();player.add(playerBody);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),shirtMat);torso.position.y=1.35;torso.castShadow=true;playerBody.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skinMat);head.position.y=2.15;head.castShadow=true;playerBody.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8,0,Math.PI*2,0,Math.PI*.55),mat(0x30251d));hair.position.y=2.28;playerBody.add(hair);
+for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,3,6),pantsMat);leg.position.set(x,.48,0);playerBody.add(leg);}
+player.position.set(0,0,12);
+
+// Cat pet, offset beside player; independent body/head with clear spacing.
+const cat=new THREE.Group();scene.add(cat);
+const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),catMat);body.scale.set(.58,.38,.88);body.position.y=.48;cat.add(body);
+const catHead=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),catMat);catHead.position.set(0,.92,.55);cat.add(catHead);
+for(const x of [-.22,.22]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.11,.28,6),catMat);ear.position.set(x,1.2,.57);cat.add(ear);}
+const tail=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.75,8),catMat);tail.position.set(0,.68,-.78);tail.rotation.x=-.7;cat.add(tail);
+for(const x of [-.32,.32])for(const z of [-.48,.48]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.42,7),catMat);leg.position.set(x,.22,z);cat.add(leg);}
+cat.position.set(1.8,0,14);
+
+// movement and obstacle avoidance
+const keys={};let yaw=0,camYaw=0,camPitch=.22,jumpV=0,onGround=true;
+// Smoothed movement velocity and camera follow for a more natural third-person feel.
+let moveVelX=0,moveVelZ=0;
+function collides(x,z,r){return obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+r);}
+function moveAvoid(entity,dx,dz,r){
+ // Steering-based local avoidance: test forward and angled alternatives,
+ // choose the safe step that makes the most progress toward the requested move.
+ const len=Math.hypot(dx,dz); if(len<1e-5)return true;
+ const base=Math.atan2(dz,dx), step=len;
+ const offsets=[0,Math.PI/6,-Math.PI/6,Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2,Math.PI];
+ let best=null,bestScore=-Infinity;
+ for(const a of offsets){
+  const ang=base+a, sx=Math.cos(ang)*step, sz=Math.sin(ang)*step;
+  const nx=entity.position.x+sx,nz=entity.position.z+sz;
+  if(collides(nx,nz,r))continue;
+  // Reward forward progress; a small clearance bonus discourages scraping obstacles.
+  let clearance=3;
+  for(const o of obstacles)clearance=Math.min(clearance,Math.hypot(nx-o.x,nz-o.z)-o.r-r);
+  const progress=(sx*dx+sz*dz)/(len*len);
+  const score=progress+Math.max(-.5,Math.min(.5,clearance))*.12;
+  if(score>bestScore){bestScore=score;best={x:nx,z:nz};}
+ }
+ if(best){entity.position.x=best.x;entity.position.z=best.z;return true;}
+ return false;
+}
+// Analog mobile joystick: full 360-degree movement, camera-relative.
+const joystick=document.getElementById('pad'),stickKnob=document.getElementById('stickKnob');
+let joyX=0,joyY=0,joyPointer=null;
+function updateJoystick(e){
+ const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let x=e.clientX-cx,y=e.clientY-cy;const max=47,d=Math.hypot(x,y);
+ if(d>max){x=x/d*max;y=y/d*max;}
+ joyX=x/max;joyY=y/max;
+ stickKnob.style.transform=`translate(${x}px,${y}px)`;
+}
+function resetJoystick(){joyX=0;joyY=0;joyPointer=null;stickKnob.style.transform='translate(0,0)';}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;try{joystick.setPointerCapture(e.pointerId);}catch(_){}updateJoystick(e);});
+joystick.addEventListener('pointermove',e=>{if(joyPointer===e.pointerId){e.preventDefault();updateJoystick(e);}});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joystick.addEventListener(ev,e=>{if(joyPointer===e.pointerId)resetJoystick();}));
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(onGround){jumpV=6.5;onGround=false;}});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&onGround){jumpV=6.5;onGround=false;}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let touchX=null,touchY=null,cameraPointerId=null;
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse' || e.clientX>innerWidth*.45){cameraPointerId=e.pointerId;touchX=e.clientX;touchY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}}
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(cameraPointerId===e.pointerId && touchX!==null){
+  camYaw-=(e.clientX-touchX)*.006;
+  camPitch=Math.max(-.12,Math.min(.72,camPitch+(e.clientY-touchY)*.003));
+  touchX=e.clientX;touchY=e.clientY;
+ }
+});
+function releaseCameraPointer(e){if(!e || cameraPointerId===e.pointerId){touchX=null;touchY=null;cameraPointerId=null;}}
+renderer.domElement.addEventListener('pointerup',releaseCameraPointer);
+renderer.domElement.addEventListener('pointercancel',releaseCameraPointer);
+addEventListener('blur',()=>{touchX=null;touchY=null;cameraPointerId=null;for(const k of Object.keys(keys))keys[k]=false;});
+addEventListener('pointerup',e=>{if(e.pointerType==='touch' && joyPointer===e.pointerId)resetJoystick();});
+// Creature foundation: five distinct low-poly species prototypes.
+// These are placeholders for the planned 50+ original creatures, not final art.
+const wildCreatures=[];
+const creatureDefs=[
+ {id:'mossback',name:'Mossback',biome:'forest',color:0x64864a,accent:0xc0a36a,x:17,z:15,kind:'horn'},
+ {id:'frostfox',name:'Frostfox',biome:'snow',color:0xdce9ed,accent:0x79a7c5,x:68,z:-53,kind:'ears'},
+ {id:'dunehorn',name:'Dunehorn',biome:'desert',color:0xc99b55,accent:0x76502f,x:82,z:22,kind:'horn'},
+ {id:'emberling',name:'Emberling',biome:'volcano',color:0x4b4140,accent:0xe46b32,x:-72,z:-33,kind:'spikes'},
+ {id:'tidefin',name:'Tidefin',biome:'ocean-coast',color:0x4e9eb2,accent:0xd2e9df,x:15,z:70,kind:'fin'}
+];
+function makeWildCreature(def){
+ const g=new THREE.Group();g.position.set(def.x,hillHeight(def.x,def.z),def.z);g.userData={...def,phase:Math.random()*6.28,originX:def.x,originZ:def.z,nextTurn:0};
+ const base=mat(def.color),accent=mat(def.accent),dark=mat(0x20252a);
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),base);body.scale.set(.62,.48,.92);body.position.y=.72;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),base);head.position.set(0,1.12,.78);g.add(head);
+ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.23,8,6),accent);muzzle.position.set(0,1.02,1.1);muzzle.scale.set(1,.7,.8);g.add(muzzle);
+ for(const ex of [-.16,.16]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),dark);eye.position.set(ex,1.2,1.12);g.add(eye);}
+ for(const lx of [-.38,.38])for(const lz of [-.55,.55]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.52,6),base);leg.position.set(lx,.3,lz);g.add(leg);}
+ if(def.kind==='horn')for(const sx of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.1,.65,6),accent);horn.position.set(sx*.27,1.62,.78);horn.rotation.z=sx*-.25;g.add(horn);}
+ if(def.kind==='ears')for(const sx of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.13,.48,6),accent);ear.position.set(sx*.25,1.58,.78);g.add(ear);}
+ if(def.kind==='spikes')for(let i=0;i<5;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.13,.48,5),accent);spike.position.set(0,1.2+i%2*.12,-.55+i*.27);spike.rotation.x=-.25;g.add(spike);}
+ if(def.kind==='fin'){const fin=new THREE.Mesh(new THREE.ConeGeometry(.35,.85,5),accent);fin.position.set(0,1.35,-.65);fin.rotation.x=Math.PI/2;g.add(fin);}
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);wildCreatures.push(g);
+}
+creatureDefs.forEach(makeWildCreature);
+
+// Non-graphic fantasy combat practice target. This is a training guardian,
+// not a real-world weapon simulation or a creature from the final roster.
+const guardian=new THREE.Group();
+guardian.position.set(0,hillHeight(0,5),5);
+const guardianMat=mat(0x596477),guardianGlow=mat(0x63c9d5);
+const guardianBody=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),guardianMat);
+guardianBody.scale.set(.9,1.25,.72);guardianBody.position.y=1.25;guardian.add(guardianBody);
+const guardianCore=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),guardianGlow);
+guardianCore.position.set(0,1.35,.68);guardian.add(guardianCore);
+for(const sx of [-.55,.55]){
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.65,3,6),guardianMat);
+ arm.position.set(sx,1.2,.05);arm.rotation.z=sx*.35;guardian.add(arm);
+}
+guardian.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+scene.add(guardian);
+guardian.userData={hp:100,maxHp:100,alive:true,attackClock:0,flash:0};
+
+let playerHP=100,attackCooldown=0,petCommand=false,combatTime=0;
+const attackButton=document.getElementById('attack');
+const commandButton=document.getElementById('command');
+function updateCombatHud(message){
+ document.getElementById('playerHp').textContent=Math.max(0,Math.ceil(playerHP));
+ document.getElementById('playerHpBar').style.width=Math.max(0,playerHP)+'%';
+ document.getElementById('enemyHp').textContent=Math.max(0,Math.ceil(guardian.userData.hp));
+ document.getElementById('enemyHpBar').style.width=Math.max(0,guardian.userData.hp)+'%';
+ document.getElementById('combatMessage').textContent=message;
+}
+function inFrontOfPlayer(target,maxDistance){
+ const dx=target.position.x-player.position.x,dz=target.position.z-player.position.z;
+ const d=Math.hypot(dx,dz); if(d>maxDistance)return false;
+ const fx=Math.sin(player.rotation.y),fz=Math.cos(player.rotation.y);
+ const dot=(dx*fx+dz*fz)/(d||1);
+ return dot>-.15;
+}
+function playerAttack(){
+ if(attackCooldown>0 || !guardian.userData.alive)return;
+ attackCooldown=.65;
+ if(inFrontOfPlayer(guardian,3.8)){
+  guardian.userData.hp=Math.max(0,guardian.userData.hp-24);
+  guardian.userData.flash=.18;
+  guardianBody.material=guardianGlow;
+  updateCombatHud(guardian.userData.hp===0?'Guardian প্রশিক্ষণে পরাজিত!':'Player-এর Energy Strike লেগেছে!');
+  if(guardian.userData.hp===0){
+   guardian.userData.alive=false;
+   guardian.visible=false;
+   updateCombatHud('Training complete · Guardian defeated');
+  }
+ }else updateCombatHud('আরও কাছে এসে Guardian-এর দিকে মুখ করো');
+}
+attackButton.addEventListener('pointerdown',e=>{e.preventDefault();playerAttack();});
+commandButton.addEventListener('pointerdown',e=>{
+ e.preventDefault();petCommand=!petCommand;
+ commandButton.textContent=petCommand?'PET: ON':'PET: OFF';
+ updateCombatHud(petCommand?'Creature assist enabled':'Creature assist disabled');
+});
+function resetGuardian(){
+ guardian.userData.hp=guardian.userData.maxHp;guardian.userData.alive=true;
+ guardian.visible=true;guardian.position.set(0,hillHeight(0,5),5);
+ guardianBody.material=guardianMat;
+ updateCombatHud('Guardian reset · Ready to practice');
+}
+
+
+// === 60% Base Building & Crafting / 80% Progression / 100% Prototype polish ===
+
+const bag={wood:0,stone:0,fiber:0,crafted:0,captured:0};
+// Separate item containers. Resource totals remain shared with crafting/building.
+const mainInventory=[{id:'starter_axe',name:'Starter Axe',type:'tool',qty:1,weight:2},{id:'starter_blade',name:'Starter Blade',type:'weapon',qty:1,weight:2}];
+const backpack=[{id:'berry',name:'Wild Berry',type:'food',qty:3,weight:1},{id:'small_potion',name:'Small Potion',type:'potion',qty:2,weight:1}];
+function addInventoryResource(id,name,qty){let item=backpack.find(x=>x.id===id);if(item)item.qty+=qty;else if(backpack.length<24)backpack.push({id,name,type:'material',qty,weight:1});else toast('Backpack full · resource inventory not updated');}
+let selectedInventory=null;
+const quickSlots=[null,null,null,null];
+let equippedItem=null;
+function inventoryWeight(items){return items.reduce((n,x)=>n+x.qty*x.weight,0);}
+function renderInventory(){
+ const itemArt={starter_axe:['🪓','AXE'],starter_blade:['⚔️','BLADE'],pickaxe:['⛏️','PICK'],berry:['🫐','BERRY'],small_potion:['🧪','POTION'],wood:['🪵','WOOD'],stone:['🪨','STONE'],fiber:['🌿','FIBER']};
+ const draw=(id,items,kind)=>{const el=document.getElementById(id);el.innerHTML='';items.forEach(item=>{const b=document.createElement('button');b.className='invItem';b.draggable=true;b.dataset.itemId=item.id;b.dataset.kind=kind;const art=itemArt[item.id]||['◆',(item.name||item.id).slice(0,7).toUpperCase()];b.innerHTML=`<span class="invMark" aria-hidden="true">${art[0]}</span><span><span class="invShort">${art[1]}</span><small>${item.type.toUpperCase()} · ×${item.qty}</small></span>`;if(selectedInventory&&selectedInventory.id===item.id&&selectedInventory.kind===kind)b.style.outline='2px solid #f5d36b';b.addEventListener('click',()=>{selectedInventory={id:item.id,kind};renderInventory();});b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',JSON.stringify({id:item.id,kind}));});el.appendChild(b);});if(!items.length)el.textContent='Empty';};
+ draw('mainItems',mainInventory,'main');draw('backpackItems',backpack,'backpack');
+ document.getElementById('mainCount').textContent=`(${mainInventory.length}/24)`;
+ document.getElementById('backpackCount').textContent=`(${backpack.length}/24 · ${inventoryWeight(backpack)} wt)`;
+ document.getElementById('quickSlots').innerHTML=quickSlots.map((q,i)=>`<button data-slot="${i}" class="${q?'active':''}">Q${i+1}: ${q?q.name:'Empty'}</button>`).join('');
+ document.getElementById('equipStatus').textContent=`Equipped: ${equippedItem?equippedItem.name:'None'} · Quick Slot চাপলে item ব্যবহার হবে`;
+ document.querySelectorAll('#quickSlots button').forEach(b=>b.addEventListener('click',()=>useQuickSlot(Number(b.dataset.slot))));
+}
+function openInventory(){const el=document.getElementById('inventoryOverlay');el.style.display='flex';el.setAttribute('aria-hidden','false');renderInventory();}
+function closeInventory(){const el=document.getElementById('inventoryOverlay');el.style.display='none';el.setAttribute('aria-hidden','true');selectedInventory=null;}
+function selectedItem(){if(!selectedInventory)return null;const arr=selectedInventory.kind==='main'?mainInventory:backpack;return arr.find(x=>x.id===selectedInventory.id)||null;}
+function transferSelected(){
+ const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}
+ const from=selectedInventory.kind==='main'?mainInventory:backpack,to=selectedInventory.kind==='main'?backpack:mainInventory;
+ if(to.length>=24){toast('Inventory full · জায়গা খালি করো');return;}
+ const idx=from.findIndex(x=>x.id===item.id);const moved={...item};from.splice(idx,1);const existing=to.find(x=>x.id===moved.id);if(existing)existing.qty+=moved.qty;else to.push(moved);
+ const newKind=selectedInventory.kind==='main'?'backpack':'main';for(let i=0;i<4;i++)if(quickSlots[i]?.id===moved.id)quickSlots[i].kind=newKind;selectedInventory={id:moved.id,kind:newKind};renderInventory();toast(`${moved.name} transferred`);
+}
+function useSelected(){
+ const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}
+ if(item.type==='food'||item.type==='potion'){
+  item.qty--;if(item.qty<=0){const arr=selectedInventory.kind==='main'?mainInventory:backpack;arr.splice(arr.findIndex(x=>x.id===item.id),1);selectedInventory=null;}
+  if(item.type==='potion'){playerHP=Math.min(100,playerHP+35);updateCombatHud('Potion used · +35 HP');}else{playerHP=Math.min(100,playerHP+8);updateCombatHud('Food used · +8 HP');}
+  toast(item.type==='food'?'Food used · +8 HP':'Potion used · +35 HP');renderInventory();return;
+ }
+ if(selectedInventory.kind==='backpack'){toast('এই Tool/Weapon ব্যবহার করতে Main Inventory-তে Transfer করো');return;}
+ if(!['tool','weapon','armor'].includes(item.type)){toast('এই item সরাসরি ব্যবহারযোগ্য নয়');return;}
+ equippedItem={id:item.id,name:item.name,type:item.type};renderInventory();toast(`${item.name} equipped`);
+}
+function equipSelected(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}if(selectedInventory.kind!=='main'){toast('আগে Main Inventory-তে Transfer করো');return;}if(!['tool','weapon','armor'].includes(item.type)){toast('এই item equip করা যায় না');return;}equippedItem={id:item.id,name:item.name,type:item.type};renderInventory();toast(`${item.name} equipped`);}
+function setQuickSlot(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}const slot=quickSlots.findIndex(q=>q&&q.id===item.id);const free=quickSlots.findIndex(q=>!q);const i=slot>=0?slot:free;if(i<0){toast('সব Quick Slot ভর্তি · আগে একটি slot খালি করো');return;}quickSlots[i]={id:item.id,name:item.name,kind:selectedInventory.kind};renderInventory();toast(`${item.name} · Quick Slot ${i+1}`);}
+function useQuickSlot(i){const q=quickSlots[i];if(!q){toast('এই Quick Slot খালি');return;}const arr=q.kind==='main'?mainInventory:backpack;const item=arr.find(x=>x.id===q.id);if(!item){quickSlots[i]=null;renderInventory();toast('Item পাওয়া যায়নি');return;}selectedInventory={id:item.id,kind:q.kind};useSelected();}
+function dropSelected(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}const arr=selectedInventory.kind==='main'?mainInventory:backpack;arr.splice(arr.findIndex(x=>x.id===item.id),1);for(let i=0;i<4;i++)if(quickSlots[i]?.id===item.id)quickSlots[i]=null;if(equippedItem?.id===item.id)equippedItem=null;selectedInventory=null;renderInventory();toast(`${item.name} dropped (prototype)`);}
+
+let playerLevel=1,playerXP=0,baseLevel=0,baseGroup=null,questStep=0,weatherMode='CLEAR',timeMode='DAY';
+let toastTimer=0;
+function toast(msg){
+ const el=document.getElementById('toast');el.textContent=msg;el.style.display='block';
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',2100);
+}
+
+document.getElementById('inventoryClose').addEventListener('click',closeInventory);
+document.getElementById('invTransfer').addEventListener('click',transferSelected);
+document.getElementById('invUse').addEventListener('click',useSelected);
+document.getElementById('invEquip').addEventListener('click',equipSelected);
+document.getElementById('invQuick').addEventListener('click',setQuickSlot);
+document.getElementById('invDrop').addEventListener('click',dropSelected);
+document.getElementById('invSort').addEventListener('click',()=>{for(const arr of [mainInventory,backpack])arr.sort((a,b)=>a.type.localeCompare(b.type)||a.name.localeCompare(b.name));renderInventory();toast('Inventory sorted');});
+document.getElementById('inventoryOverlay').addEventListener('click',e=>{if(e.target.id==='inventoryOverlay')closeInventory();});
+for(const [id,targetKind] of [['mainItems','main'],['backpackItems','backpack']]){const target=document.getElementById(id);target.addEventListener('dragover',e=>e.preventDefault());target.addEventListener('drop',e=>{e.preventDefault();try{const data=JSON.parse(e.dataTransfer.getData('text/plain'));if(data.kind===targetKind)return;selectedInventory=data;transferSelected();}catch(_){}});}
+let inventoryTouchStart=null;
+document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0];inventoryTouchStart={x:t.clientX,y:t.clientY,inside:document.getElementById('inventoryOverlay').style.display==='flex'};},{passive:true});
+document.addEventListener('touchend',e=>{if(!inventoryTouchStart||e.changedTouches.length!==1)return;const t=e.changedTouches[0],dx=t.clientX-inventoryTouchStart.x,dy=t.clientY-inventoryTouchStart.y;const start=inventoryTouchStart;inventoryTouchStart=null;if(Math.abs(dx)>Math.abs(dy)*.8)return;if(!start.inside&&start.y>innerHeight*.68&&dy<-65)openInventory();else if(start.inside&&dy>85)closeInventory();},{passive:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeInventory();});
+function updateSystemsUI(){
+ document.getElementById('woodText').textContent=bag.wood;
+ document.getElementById('stoneText').textContent=bag.stone;
+ document.getElementById('capturedText').textContent=bag.captured;
+ document.getElementById('levelText').textContent=playerLevel;
+ document.getElementById('xpText').textContent=playerXP;
+ document.getElementById('inventoryText').textContent=`Wood: ${bag.wood} · Stone: ${bag.stone} · Fiber: ${bag.fiber} · Crafted: ${bag.crafted} · Creatures: ${bag.captured}`;
+ document.getElementById('baseText').textContent=baseLevel?`Base: Level ${baseLevel}`:'Base: not built';
+ const quests=[
+  'Explore · Build · Progress and gather 3 Wood.',
+  'Gather 3 Stone to prepare a base site.',
+  'Build your first Base.',
+  'Craft a Field Kit at your base.',
+  'Find a wild creature and interact nearby.',
+  'Adventure complete: keep exploring!'
+ ];
+ document.getElementById('questText').textContent=quests[Math.min(questStep,quests.length-1)];
+}
+function addXP(n){
+ playerXP+=n;
+ while(playerXP>=100 && playerLevel<100){playerXP-=100;playerLevel++;toast(`Level up! You reached Level ${playerLevel}`);}
+ if(playerLevel===100)playerXP=0;
+ updateSystemsUI();
+}
+const resourceNodes=[];
+function addResourceNode(x,z,type){
+ const group=new THREE.Group();group.position.set(x,hillHeight(x,z),z);
+ let mesh;
+ if(type==='wood'){
+  mesh=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,1.5,7),barkMat);
+  mesh.position.y=.75;
+  const crown=new THREE.Mesh(new THREE.ConeGeometry(.8,1.5,7),leafMat);crown.position.y=1.9;group.add(crown);
+ }else if(type==='stone'){
+  mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(.7,0),rockMat);mesh.position.y=.55;mesh.scale.set(1,.8,1.1);
+ }else{
+  mesh=new THREE.Mesh(new THREE.SphereGeometry(.48,8,7),mat(0x8aaf65));mesh.position.y=.42;mesh.scale.set(1,.55,1);
+ }
+ group.add(mesh);group.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(group);
+ resourceNodes.push({group,x,z,type,active:true});
+}
+[[4,4,'wood'],[-7,2,'wood'],[11,-3,'wood'],[6,20,'stone'],[-9,18,'stone'],[19,8,'stone'],[30,15,'stone'],[-25,15,'stone'],[35,-15,'stone'],[-2,-8,'fiber'],[14,27,'fiber'],[-18,22,'fiber']].forEach(v=>addResourceNode(...v));
+function nearestResource(){
+ let best=null,dist=4.8;
+ for(const n of resourceNodes){if(!n.active)continue;const d=Math.hypot(player.position.x-n.x,player.position.z-n.z);if(d<dist){dist=d;best=n;}}
+ return best;
+}
+function nearestHarvestableTree(){
+ let best=null,dist=6.2;
+ for(const t of harvestableTrees){
+  if(!t.active)continue;
+  const d=Math.hypot(player.position.x-t.x,player.position.z-t.z);
+  if(d<dist){dist=d;best=t;}
+ }
+ return best;
+}
+function spawnWoodDrops(tree){
+ const logMat=mat(0x8b5a32);
+ for(let i=0;i<3;i++){
+  const log=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.78,7),logMat);
+  log.rotation.z=Math.PI/2;log.castShadow=true;log.receiveShadow=true;
+  log.position.set(tree.x+(Math.random()-.5)*1.25,tree.group.position.y+1.0+Math.random()*.65,tree.z+(Math.random()-.5)*1.25);
+  scene.add(log);
+  droppedWood.push({mesh:log,vx:(Math.random()-.5)*2.2,vy:2.2+Math.random()*1.5,vz:(Math.random()-.5)*2.2,age:0,rest:0,spin:(Math.random()-.5)*5});
+ }
+}
+function updateTreeEffects(dt){
+ for(const t of harvestableTrees){
+  if(t.wobble>0&&!t.falling){t.wobble=Math.max(0,t.wobble-dt);t.group.rotation.z=Math.sin(t.wobble*38)*.045;}
+  if(t.falling){
+   t.fallProgress=Math.min(1,t.fallProgress+dt/1.15);
+   const eased=t.fallProgress*t.fallProgress*(3-2*t.fallProgress);
+   t.group.rotation.z=t.fallDir*eased*1.42;
+   t.group.rotation.x=Math.sin(eased*Math.PI)*.035;
+   if(t.fallProgress>=1){t.group.visible=false;t.falling=false;}
+  }
+ }
+ for(let i=droppedWood.length-1;i>=0;i--){
+  const d=droppedWood[i],m=d.mesh;d.age+=dt;
+  if(d.rest<1){
+   d.vy-=9.8*dt;m.position.x+=d.vx*dt;m.position.y+=d.vy*dt;m.position.z+=d.vz*dt;
+   const floor=hillHeight(m.position.x,m.position.z)+.2;
+   if(m.position.y<floor){m.position.y=floor;d.vy=Math.abs(d.vy)*.24;d.vx*=.62;d.vz*=.62;if(Math.abs(d.vy)<.65){d.vy=0;d.rest=1;}}
+   m.rotation.x+=d.spin*dt;
+  }else if(d.age>4.5){m.scale.multiplyScalar(Math.max(0,1-dt*3));if(m.scale.x<.08){scene.remove(m);droppedWood.splice(i,1);}}
+ }
+}
+function gatherResource(){
+ let target=null,best=5.8;
+ for(const t of harvestableTrees){if(!t.active)continue;const d=Math.hypot(player.position.x-t.x,player.position.z-t.z);if(d<best){best=d;target={kind:'tree',ref:t};}}
+ for(const n of resourceNodes){if(!n.active)continue;const d=Math.hypot(player.position.x-n.x,player.position.z-n.z);if(d<best){best=d;target={kind:'node',ref:n};}}
+ for(const r of harvestableRocks){if(!r.active)continue;const d=Math.hypot(player.position.x-r.x,player.position.z-r.z);if(d<best){best=d;target={kind:'rock',ref:r};}}
+ if(!target){toast('গাছ, পাথর বা Resource-এর কাছে গিয়ে CHOP / GATHER চাপো');return;}
+ if(target.kind==='tree'){
+  const tree=target.ref;tree.hits++;tree.wobble=.18;
+  if(tree.hits<3){toast(`গাছে আঘাত: ${tree.hits}/3`);return;}
+  tree.active=false;tree.falling=true;tree.fallProgress=0;tree.obstacle.r=0;
+  spawnWoodDrops(tree);bag.wood+=5;addInventoryResource('wood','Wood',5);addXP(18);
+  if(questStep===0&&bag.wood>=3)questStep=1;updateSystemsUI();toast('গাছ পড়ে গেছে · +5 Wood');return;
+ }
+ if(target.kind==='rock'){
+  const hasPickaxe=mainInventory.some(x=>x.id==='pickaxe')||equippedItem?.id==='pickaxe';
+  if(!hasPickaxe){toast('বড় পাথর ভাঙতে আগে Pickaxe Craft করো');return;}
+  const rock=target.ref;rock.hits++;rock.group.scale.setScalar(Math.max(.45,1-rock.hits*.09));
+  if(rock.hits<5){toast(`Pickaxe দিয়ে পাথর ভাঙো: ${rock.hits}/5`);return;}
+  rock.active=false;rock.group.visible=false;rock.obstacle.r=0;bag.stone+=5;addInventoryResource('stone','Stone',5);addXP(22);
+  if(questStep===1&&bag.stone>=3)questStep=2;updateSystemsUI();toast('বড় পাথর ভেঙেছে · +5 Stone');return;
+ }
+ const n=target.ref;n.active=false;n.group.visible=false;const gained=n.type==='wood'?2:1;bag[n.type]+=gained;addInventoryResource(n.type,n.type[0].toUpperCase()+n.type.slice(1),gained);addXP(12);
+ if(questStep===0&&bag.wood>=3)questStep=1;if(questStep===1&&bag.stone>=3)questStep=2;
+ updateSystemsUI();toast(`${n.type.toUpperCase()} collected · +${gained}`);
+}
+function buildBase(){
+ if(baseLevel===0){
+  if(bag.wood<3||bag.stone<3){toast('Base বানাতে 3 Wood + 3 Stone লাগবে');return;}
+  bag.wood-=3;bag.stone-=3;baseLevel=1;
+  baseGroup=new THREE.Group();baseGroup.position.set(player.position.x,hillHeight(player.position.x,player.position.z),player.position.z);
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(7,.25,7),mat(0x8b7658));floor.position.y=.15;baseGroup.add(floor);
+  const posts=[[ -3,.0,-3],[3,0,-3],[-3,0,3],[3,0,3]];
+  for(const p of posts){const post=new THREE.Mesh(new THREE.BoxGeometry(.28,2.6,.28),barkMat);post.position.set(p[0],1.45,p[2]);baseGroup.add(post);}
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(7.4,.3,7.4),mat(0x66513a));roof.position.y=2.9;baseGroup.add(roof);
+  const banner=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.5,.12),mat(0x4d8a72));banner.position.set(0,1.6,3.7);baseGroup.add(banner);
+  baseGroup.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(baseGroup);
+  questStep=Math.max(questStep,3);addXP(35);toast('First Base built!');
+ }else{
+  if(bag.wood<4||bag.stone<3){toast('Upgrade-এর জন্য 4 Wood + 3 Stone লাগবে');return;}
+  bag.wood-=4;bag.stone-=3;baseLevel++;addXP(25);
+  const extra=new THREE.Mesh(new THREE.BoxGeometry(1.1,.9,1.1),mat(0x987b50));extra.position.set((baseLevel%2?2:-2),3.35,0);baseGroup.add(extra);
+  toast(`Base upgraded to Level ${baseLevel}`);
+ }
+ updateSystemsUI();
+}
+function craftItem(){openCrafting();}
+
+function interactCreature(){
+ let best=null,dist=3.8;
+ for(const c of wildCreatures){const d=Math.hypot(player.position.x-c.position.x,player.position.z-c.position.z);if(d<dist){dist=d;best=c;}}
+ if(!best){toast('Wild creature-এর কাছে গিয়ে INTERACT চাপো');return;}
+ // Prototype bonding interaction: creature is logged as befriended, not a full capture system.
+ if(best.userData.befriended){toast(`${best.userData.name} তোমাকে চিনতে পেরেছে`);return;}
+ best.userData.befriended=true;bag.captured++;addXP(30);
+ best.children.forEach((child,i)=>{if(child.isMesh&&i===0)child.material=mat(0x78ad78);});
+ if(questStep===4)questStep=5;
+ updateSystemsUI();toast(`${best.userData.name} bonded · Creature Log updated`);
+}
+document.getElementById('gatherBtn').addEventListener('click',gatherResource);
+document.getElementById('buildBtn').addEventListener('click',buildBase);
+document.getElementById('craftBtn').addEventListener('click',openCrafting);
+document.getElementById('interactBtn').addEventListener('click',interactCreature);
+document.getElementById('panelBtn').addEventListener('click',()=>{
+ const p=document.getElementById('systemPanel');p.style.display=p.style.display==='none'?'block':'none';
+});
+document.getElementById('saveBtn').addEventListener('click',()=>{
+ const state={bag,playerLevel,playerXP,baseLevel,questStep,mainInventory,backpack,hasWorkbench,hasStorageChest,storageChest,player:{x:player.position.x,y:player.position.y,z:player.position.z},basePosition:baseGroup?{x:baseGroup.position.x,y:baseGroup.position.y,z:baseGroup.position.z}:null,weatherMode,timeMode};
+ try{localStorage.setItem('wildDreamsSave',JSON.stringify(state));toast('Game saved on this device');}
+ catch(e){toast('Save unavailable in this browser mode');}
+});
+document.getElementById('loadBtn').addEventListener('click',()=>{
+ try{
+  const s=JSON.parse(localStorage.getItem('wildDreamsSave')||'null');if(!s){toast('No save found');return;}
+  Object.assign(bag,s.bag||{});if(Array.isArray(s.mainInventory)){mainInventory.splice(0,mainInventory.length,...s.mainInventory);}if(Array.isArray(s.backpack)){backpack.splice(0,backpack.length,...s.backpack);}hasWorkbench=!!s.hasWorkbench;hasStorageChest=!!s.hasStorageChest;Object.assign(storageChest,s.storageChest||{});if(hasWorkbench&&!stationVisuals.workbench)placeStationVisual('workbench');if(hasStorageChest&&!stationVisuals.chest)placeStationVisual('chest');playerLevel=s.playerLevel||1;playerXP=s.playerXP||0;questStep=s.questStep||0;
+  if(s.player){player.position.set(s.player.x||0,hillHeight(s.player.x||0,s.player.z||0),s.player.z||0);}
+  weatherMode=s.weatherMode||'CLEAR';timeMode=s.timeMode||'DAY';
+  // Rebuild a saved base locally when loading.
+  if((s.baseLevel||0)>0 && !baseLevel){
+   const savedWood=bag.wood,savedStone=bag.stone,savedXP=playerXP,savedLevel=playerLevel,savedQuest=questStep;
+   bag.wood=100;bag.stone=100;baseLevel=0;buildBase();
+   while(baseLevel<(s.baseLevel||0))buildBase();
+   bag.wood=savedWood;bag.stone=savedStone;playerXP=savedXP;playerLevel=savedLevel;questStep=savedQuest;
+   if(s.basePosition&&baseGroup)baseGroup.position.set(s.basePosition.x,s.basePosition.y,s.basePosition.z);
+  }
+  document.getElementById('weatherBtn').textContent=`WEATHER: ${weatherMode}`;
+  document.getElementById('timeBtn').textContent=`TIME: ${timeMode}`;
+  updateSystemsUI();toast('Save loaded');
+ }catch(e){toast('Could not load save');}
+});
+document.getElementById('qualitySelect').addEventListener('change',e=>{
+ const q=e.target.value;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,q==='low'?.75:q==='medium'?1:1.35));
+ renderer.shadowMap.enabled=q!=='low';
+ renderer.setSize(innerWidth,innerHeight);
+ toast(`Graphics set to ${q.toUpperCase()}`);
+});
+document.getElementById('weatherBtn').addEventListener('click',e=>{
+ weatherMode=weatherMode==='CLEAR'?'RAIN':weatherMode==='RAIN'?'FOG':'CLEAR';
+ e.target.textContent=`WEATHER: ${weatherMode}`;toast(`Weather: ${weatherMode}`);
+});
+document.getElementById('timeBtn').addEventListener('click',e=>{
+ timeMode=timeMode==='DAY'?'NIGHT':'DAY';e.target.textContent=`TIME: ${timeMode}`;toast(`Time: ${timeMode}`);
+});
+updateSystemsUI();
+// Visual weather/time cycle: intentionally lightweight for mobile.
+const rainCount=260,rainPositions=new Float32Array(rainCount*3);
+for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*70;rainPositions[i*3+1]=Math.random()*24;rainPositions[i*3+2]=(Math.random()-.5)*70;}
+const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+const rainMat=new THREE.PointsMaterial({color:0xb9d7e8,size:.09,transparent:true,opacity:.65});
+const rain=new THREE.Points(rainGeo,rainMat);rain.visible=false;scene.add(rain);
+function updateWeatherAndTime(dt){
+ rain.visible=weatherMode==='RAIN';
+ if(weatherMode==='FOG'){scene.fog.near=8;scene.fog.far=65;}else{scene.fog.near=45;scene.fog.far=145;}
+ if(weatherMode==='RAIN'){
+  const a=rain.geometry.attributes.position;
+  for(let i=0;i<rainCount;i++){let y=a.getY(i)-13*dt;if(y<0)y=22;a.setY(i,y);}
+  a.needsUpdate=true;
+ }
+ const night=timeMode==='NIGHT';
+ scene.background.set(night?0x101b35:0x9fc9dd);
+ scene.fog.color.set(night?0x18263c:0x9fc9dd);
+ sun.intensity=night?.38:2.2;
+}
+
+const clock=new THREE.Clock();
+function loop(){
+ requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffects(dt);
+ let f=Math.max(-1,Math.min(1,-joyY+(keys.forward||keys.w||keys.arrowup?1:0)-(keys.back||keys.s||keys.arrowdown?1:0)));
+ let side=Math.max(-1,Math.min(1,joyX+(keys.right||keys.d||keys.arrowright?1:0)-(keys.left||keys.a||keys.arrowleft?1:0)));
+ const hasInput=Math.hypot(f,side)>.08;
+ if(hasInput){
+  const len=Math.hypot(f,side);f/=Math.max(1,len);side/=Math.max(1,len);
+ }
+ // Camera-relative target velocity: forward always follows the view direction.
+ const targetVelX=hasInput?(-Math.sin(camYaw)*f+Math.cos(camYaw)*side)*5:0;
+ const targetVelZ=hasInput?(-Math.cos(camYaw)*f-Math.sin(camYaw)*side)*5:0;
+ const response=hasInput?14:19, blend=1-Math.exp(-response*dt);
+ moveVelX+=(targetVelX-moveVelX)*blend;
+ moveVelZ+=(targetVelZ-moveVelZ)*blend;
+ const dx=moveVelX*dt,dz=moveVelZ*dt;
+ const moving=Math.hypot(moveVelX,moveVelZ)>.18;
+ if(moving){
+  moveAvoid(player,dx,dz,.55);
+  // Turn smoothly toward the actual travel direction (no sudden snapping).
+  const desiredYaw=Math.atan2(moveVelX,moveVelZ);
+  const angleDiff=Math.atan2(Math.sin(desiredYaw-player.rotation.y),Math.cos(desiredYaw-player.rotation.y));
+  player.rotation.y+=angleDiff*(1-Math.exp(-13*dt));
+ }
+ const groundY=hillHeight(player.position.x,player.position.z);
+ jumpV-=16*dt;player.position.y+=jumpV*dt;
+ if(player.position.y<groundY){player.position.y=groundY;jumpV=0;onGround=true;}
+ // Pet follows from behind-right, keeping a separate body/head and avoiding obstacles too.
+ const desiredX=player.position.x+Math.sin(player.rotation.y+1.0)*2.1;
+ const desiredZ=player.position.z+Math.cos(player.rotation.y+1.0)*2.1;
+ const vx=desiredX-cat.position.x,vz=desiredZ-cat.position.z,dist=Math.hypot(vx,vz);
+ if(dist>.8){const speed=Math.min(4.8,dist*2.2);moveAvoid(cat,vx/dist*speed*dt,vz/dist*speed*dt,.42);}
+ cat.position.y=hillHeight(cat.position.x,cat.position.z);
+ if(dist>.25)cat.rotation.y=Math.atan2(vx,vz);
+ // Light autonomous wandering. Creatures stay near their native biome and use the same obstacle-avoidance steering.
+ // Combat cooldown, companion assist and gentle guardian practice AI.
+ attackCooldown=Math.max(0,attackCooldown-dt);
+ if(guardian.userData.alive){
+  const gx=player.position.x-guardian.position.x,gz=player.position.z-guardian.position.z;
+  const gd=Math.hypot(gx,gz);
+  if(gd>2.7 && gd<16){
+   const chase=Math.min(1.35*dt,(gd-2.6));
+   moveAvoid(guardian,gx/(gd||1)*chase,gz/(gd||1)*chase,.62);
+   guardian.position.y=hillHeight(guardian.position.x,guardian.position.z);
+   guardian.rotation.y=Math.atan2(gx,gz);
+  }
+  guardian.userData.attackClock+=dt;
+  if(gd<2.35 && guardian.userData.attackClock>2.2){
+   guardian.userData.attackClock=0;
+   playerHP=Math.max(0,playerHP-7);
+   updateCombatHud(playerHP===0?'Player tired · practice reset available':'Guardian-এর practice pulse লেগেছে');
+   if(playerHP===0){
+    playerHP=100;
+    guardian.position.set(0,hillHeight(0,5),5);
+    updateCombatHud('Practice reset · Player HP restored');
+   }
+  }
+  if(petCommand && gd<7 && guardian.userData.hp>0){
+   const petDx=guardian.position.x-cat.position.x,petDz=guardian.position.z-cat.position.z;
+   const petDist=Math.hypot(petDx,petDz);
+   if(petDist>1.65){
+    const petStep=Math.min(3.2*dt,petDist-1.5);
+    moveAvoid(cat,petDx/(petDist||1)*petStep,petDz/(petDist||1)*petStep,.42);
+    cat.position.y=hillHeight(cat.position.x,cat.position.z);
+   }else{
+    combatTime+=dt;
+    if(combatTime>1.35){
+     combatTime=0;
+     guardian.userData.hp=Math.max(0,guardian.userData.hp-9);
+     guardian.userData.flash=.12;
+     updateCombatHud(guardian.userData.hp===0?'Companion assist · Guardian defeated':'Companion is assisting!');
+     if(guardian.userData.hp===0){guardian.userData.alive=false;guardian.visible=false;}
+    }
+   }
+  }
+  if(guardian.userData.flash>0){
+   guardian.userData.flash-=dt;
+   if(guardian.userData.flash<=0)guardianBody.material=guardianMat;
+  }
+ }else if(guardian.position.distanceTo(player.position)>12){
+  // Keep the practice target available for another short training round.
+  resetGuardian();
+ }
+ let nearby=[];
+ for(const wild of wildCreatures){
+  const d=wild.userData;d.phase+=dt*2.2;
+  if(clock.elapsedTime>d.nextTurn){d.nextTurn=clock.elapsedTime+2.5+Math.random()*3;d.wanderAngle=Math.random()*Math.PI*2;}
+  const wx=d.originX+Math.cos(d.wanderAngle||0)*2.4, wz=d.originZ+Math.sin(d.wanderAngle||0)*2.4;
+  const ax=wx-wild.position.x,az=wz-wild.position.z,ad=Math.hypot(ax,az);
+  if(ad>.45)moveAvoid(wild,ax/ad*.75*dt,az/ad*.75*dt,.42);
+  wild.position.y=hillHeight(wild.position.x,wild.position.z);
+  wild.rotation.y=Math.atan2(ax,az);
+  wild.position.y+=Math.sin(d.phase)*.025;
+  const playerDist=Math.hypot(player.position.x-wild.position.x,player.position.z-wild.position.z);
+  if(playerDist<13)nearby.push({name:d.name,dist:playerDist});
+ }
+ nearby.sort((a,b)=>a.dist-b.dist);
+ document.getElementById('creaturePanel').textContent=nearby.length?`কাছের Creature: ${nearby.slice(0,3).map(c=>c.name).join(' · ')}`:'Creature Log: ৫টি প্রাথমিক প্রজাতি তৈরি';
+ const target=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
+ const cp= new THREE.Vector3(target.x+Math.sin(camYaw)*10*Math.cos(camPitch),target.y+4+Math.sin(camPitch)*7,target.z+Math.cos(camYaw)*10*Math.cos(camPitch));
+ camera.position.lerp(cp,1-Math.exp(-8.5*dt));camera.lookAt(target);
+ const biomeNames={forest:'Forest',snow:'Snow Region',desert:'Desert',volcano:'Volcanic Region',island:'Island', 'ocean-coast':'Ocean Coast'};
+ document.getElementById('status').textContent=`${biomeNames[biomeAt(player.position.x,player.position.z)]} · উচ্চতা ${groundY.toFixed(1)}m · ${moving?'চলছে':'অন্বেষণ করো'}`;
+ renderer.render(scene,camera);
+}
+updateCombatHud('Combat practice ready · ATTACK / PET');
+loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();
+</script>
+</body></html>
