@@ -1008,7 +1008,8 @@ const clock=new THREE.Clock();
 let lastWorldCull=0;
 const WORLD_VIEW_RADIUS=72;
 function loop(){
- requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffects(dt);
+ try{
+const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffects(dt);
  if(clock.elapsedTime-lastWorldCull>.25){lastWorldCull=clock.elapsedTime;const r2=WORLD_VIEW_RADIUS*WORLD_VIEW_RADIUS;for(const obj of streamedWorldObjects){const dx=obj.x-player.position.x,dz=obj.z-player.position.z;obj.group.visible=dx*dx+dz*dz<=r2&&obj.active();}}
  let f=Math.max(-1,Math.min(1,-joyY+(keys.forward||keys.w||keys.arrowup?1:0)-(keys.back||keys.s||keys.arrowdown?1:0)));
  let side=Math.max(-1,Math.min(1,joyX+(keys.right||keys.d||keys.arrowright?1:0)-(keys.left||keys.a||keys.arrowleft?1:0)));
@@ -1117,6 +1118,14 @@ function loop(){
  const biomeNames={forest:'Forest',snow:'Snow Region',desert:'Desert',volcano:'Volcanic Region',island:'Island', 'ocean-coast':'Ocean Coast'};
  document.getElementById('status').textContent=`${biomeNames[biomeAt(player.position.x,player.position.z)]} · উচ্চতা ${groundY.toFixed(1)}m · ${moving?'চলছে':'অন্বেষণ করো'}`;
  renderer.render(scene,camera);
+
+ }catch(err){
+  console.error('WILD DREAMS gameplay loop error:',err);
+  const status=document.getElementById('status');
+  if(status)status.textContent='GAME LOOP ERROR · '+String(err&&err.message||err).slice(0,100);
+  try{renderer.render(scene,camera);}catch(renderErr){console.error('Render recovery failed:',renderErr);}
+ }
+ requestAnimationFrame(loop);
 }
 updateCombatHud('Combat practice ready · ATTACK / PET');
 // Initialize the third-person camera at the spawn point BEFORE the first frame.
