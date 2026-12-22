@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>WILD DREAMS — Master Build (100% Prototype · Analog Joystick + Camera Relative Controls)</title>
+<title>WILD DREAMS — TEST BUILD · Stages 1–3</title>
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;font-family:system-ui,Arial;touch-action:none;overscroll-behavior:none}
 #hud{position:fixed;top:10px;left:10px;color:white;background:#10251dcc;padding:9px 12px;border-radius:12px;font-size:13px;z-index:3}
@@ -902,6 +902,8 @@ const quickSlots=[null,null,null,null];
 let equippedItem=null;
 let placedCampfires=[];
 function updateHeldEquipment(item=equippedItem){
+ // Dispose old per-item geometries before rebuilding the held model to avoid equip-swap memory growth.
+ heldItemGroup.children.forEach(o=>{if(o.geometry)o.geometry.dispose();});
  heldItemGroup.clear();if(!item)return;
  const metal=mat(0x9aa8b1),wood=mat(0x80512d),glow=mat(0x66d6c9);
  const id=(item.id||'').toLowerCase(),name=(item.name||'').toLowerCase();
@@ -1457,7 +1459,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  playerBody.rotation.z=slopeLeanZ;playerBody.rotation.x=slopeLeanX;
  playerBody.position.y=moving&&onGround?Math.sin(clock.elapsedTime*10)*.045:0;
  if(!inWater&&playerLegs.length===2){const stride=moving&&onGround?Math.sin(clock.elapsedTime*10)*.42:0;playerLegs[0].rotation.x=stride;playerLegs[1].rotation.x=-stride;for(const a of playerArms){a.arm.rotation.x=-stride*.75;a.hand.position.y=1.06+Math.sin(clock.elapsedTime*10+(a.side>0?Math.PI:0))*(moving&&onGround?.035:0);}}
- if(toolSwing>0){toolSwing=Math.max(0,toolSwing-dt*3.7);const phase=(1-toolSwing)*Math.PI,swing=Math.sin(phase)*toolSwingSide,power=Math.sin(phase*.5);const arm=playerArms[playerArms.length-1];if(arm){arm.arm.rotation.x=-1.65*swing;arm.arm.rotation.z=.2+(.72*power*toolSwingSide);}heldItemGroup.rotation.x=-1.45*swing;heldItemGroup.rotation.y=.18*power*toolSwingSide;heldItemGroup.rotation.z=.62*power;}else{heldItemGroup.rotation.x+=(0-heldItemGroup.rotation.x)*(1-Math.exp(-15*dt));heldItemGroup.rotation.y+=(0-heldItemGroup.rotation.y)*(1-Math.exp(-15*dt));heldItemGroup.rotation.z+=(0-heldItemGroup.rotation.z)*(1-Math.exp(-15*dt));const arm=playerArms[playerArms.length-1];if(arm){arm.arm.rotation.z+=(.2-arm.arm.rotation.z)*(1-Math.exp(-14*dt));}}
+ if(toolSwing>0){toolSwing=Math.max(0,toolSwing-dt*3.7);const phase=(1-toolSwing)*Math.PI,swing=Math.sin(phase)*toolSwingSide,power=Math.sin(phase*.5);const arm=playerArms[playerArms.length-1];if(arm){arm.arm.rotation.x=-1.65*swing;arm.arm.rotation.z=.2+(.72*power*toolSwingSide);}heldItemGroup.rotation.x=-1.45*swing;heldItemGroup.rotation.y=.18*power*toolSwingSide;heldItemGroup.rotation.z=.62*power;}else{heldItemGroup.rotation.x+=(0-heldItemGroup.rotation.x)*(1-Math.exp(-15*dt));heldItemGroup.rotation.y+=(0-heldItemGroup.rotation.y)*(1-Math.exp(-15*dt));heldItemGroup.rotation.z+=(0-heldItemGroup.rotation.z)*(1-Math.exp(-15*dt));const arm=playerArms[playerArms.length-1];if(arm){arm.arm.rotation.x+=(0-arm.arm.rotation.x)*(1-Math.exp(-14*dt));arm.arm.rotation.z+=(.2-arm.arm.rotation.z)*(1-Math.exp(-14*dt));}}
  ocean.position.y=.03+Math.sin(clock.elapsedTime*1.8)*.018;eruptionGlow.scale.y=.82+Math.sin(clock.elapsedTime*3.2)*.22;lavaCore.material.color.setHSL(.075+Math.sin(clock.elapsedTime*2)*.012,1,.55);
  if(Math.hypot(player.position.x+72,player.position.z+18)<5.2){volcanoDamageClock+=dt;if(volcanoDamageClock>.7){volcanoDamageClock=0;playerHP=Math.max(0,playerHP-8);updateCombatHud('লাভার তাপে ক্ষতি হচ্ছে!');if(playerHP<=0)handlePlayerDeath();}}else volcanoDamageClock=0;
  // Pet follows from behind-right, keeping a separate body/head and avoiding obstacles too.
