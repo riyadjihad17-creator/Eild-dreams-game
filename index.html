@@ -1088,10 +1088,12 @@ function gatherResource(){
  for(const r of harvestableRocks){if(!r.active)continue;const d=Math.hypot(player.position.x-r.x,player.position.z-r.z);if(d<best){best=d;target={kind:'rock',ref:r};}}
  if(!target){toast('গাছ, পাথর বা Resource-এর কাছে গিয়ে CHOP / GATHER চাপো');return;}
  if(target.kind==='tree'){
-  const tree=target.ref;tree.hits++;tree.wobble=.18;
-  if(tree.hits<3){toast(`গাছে আঘাত: ${tree.hits}/3`);return;}
+  const hasAxe=mainInventory.concat(backpack).some(x=>String(x.id||'').toLowerCase().includes('axe')||/axe/i.test(x.name||''))||String(equippedItem?.id||'').toLowerCase().includes('axe')||/axe/i.test(equippedItem?.name||'');
+  if(!hasAxe){toast('গাছ কাটতে Axe হাতে নাও বা Inventory-তে রাখো');return;}
+  const tree=target.ref;tree.hits++;tree.wobble=.32;playGameSound(tree.hits>=3?'break':'chop');
+  if(tree.hits<3){toast(`Axe দিয়ে গাছ কাটো: ${tree.hits}/3`);return;}
   tree.active=false;tree.falling=true;tree.fallProgress=0;tree.obstacle.r=0;
-  spawnWoodDrops(tree);bag.wood+=5;addInventoryResource('wood','Wood',5);addXP(18);
+  spawnWoodDrops(tree);bag.wood+=5;addInventoryResource('wood','Wood',5);addXP(18);playGameSound('pickup');
   if(questStep===0&&bag.wood>=3)questStep=1;updateSystemsUI();toast('গাছ পড়ে গেছে · +5 Wood');return;
  }
  if(target.kind==='rock'){
@@ -1253,7 +1255,7 @@ function playGameSound(kind='hit'){
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   if(!gameAudio)gameAudio=new AC();if(gameAudio.state==='suspended')gameAudio.resume();
   const now=gameAudio.currentTime,osc=gameAudio.createOscillator(),gain=gameAudio.createGain();
-  const cfg=kind==='break'?[180,.22,'sawtooth']:kind==='mine'?[115,.12,'triangle']:kind==='jump'?[420,.09,'sine']:kind==='pickup'?[660,.12,'sine']:[260,.08,'triangle'];
+  const cfg=kind==='break'?[180,.22,'sawtooth']:kind==='mine'?[115,.12,'triangle']:kind==='chop'?[145,.16,'sawtooth']:kind==='jump'?[420,.09,'sine']:kind==='pickup'?[660,.12,'sine']:[260,.08,'triangle'];
   osc.type=cfg[2];osc.frequency.setValueAtTime(cfg[0],now);osc.frequency.exponentialRampToValueAtTime(Math.max(45,cfg[0]*.48),now+cfg[1]);
   gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.12,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+cfg[1]);
   osc.connect(gain);gain.connect(gameAudio.destination);osc.start(now);osc.stop(now+cfg[1]+.02);
