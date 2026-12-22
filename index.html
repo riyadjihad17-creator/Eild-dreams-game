@@ -98,6 +98,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;fon
 .wdOverlaySub{color:#b8cdc6;font-size:13px;margin-bottom:18px}
 .wdMapGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;min-height:210px;padding:10px;border:1px solid #ffffff25;border-radius:16px;background:radial-gradient(ellipse,#365d45,#173b3c 65%,#0c2630)}
 .wdMapRegion{display:flex;align-items:center;justify-content:center;min-height:60px;padding:6px;border:1px solid #ffffff33;border-radius:10px;background:#ffffff13;text-align:center;font-size:12px;font-weight:800}
+.wdMapRegion{font-family:inherit;color:#f3f7f3;cursor:pointer;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease,border-color .16s ease}
+.wdMapRegion.selected{transform:translateY(-5px) scale(1.035);border:2px solid #e7efb2;box-shadow:0 10px 22px #0008,inset 0 0 0 2px #e7efb255;filter:brightness(1.28);position:relative;z-index:1}
+.wdMapRegion:focus-visible{outline:3px solid #e7efb2;outline-offset:2px}
+#wdSpawnGrid .wdMapRegion{appearance:none;width:100%;min-height:68px}
+#wdSpawnGrid .wdMapRegion.selected:after{content:"✓ SELECTED";font-size:9px;display:block;margin-left:5px;color:#f4f2c5}
+
 .wdMapRegion.forest{background:#497448aa}.wdMapRegion.snow{background:#7cabb0aa}.wdMapRegion.desert{background:#b58c4aaa}.wdMapRegion.volcano{background:#66514eaa}.wdMapRegion.island{background:#397b6aaa}
 .wdClose{display:block;width:100%;margin-top:16px;padding:13px;border:1px solid #ffffff44;border-radius:12px;background:#d8e6c2;color:#142820;font-weight:900}
 .wdSettingRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #ffffff20}
@@ -134,17 +140,24 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
 <div id="wdShareToast" role="status" aria-live="polite"></div>
  <button id="gameShareBtn" type="button" aria-label="Share WILD DREAMS with friends">↗ &nbsp; SHARE</button>
 
-<div class="wdOverlay" id="wdMapOverlay" role="dialog" aria-modal="true" aria-label="World map preview">
+<div class="wdOverlay" id="wdMapOverlay" role="dialog" aria-modal="true" aria-label="Choose spawn location">
  <div class="wdOverlayCard">
-  <h2 class="wdOverlayTitle">WORLD MAP</h2>
-  <div class="wdOverlaySub">WILD DREAMS · World regions preview</div>
-  <div class="wdMapGrid">
-   <div class="wdMapRegion snow">❄ SNOW</div><div class="wdMapRegion forest">🌲 FOREST</div><div class="wdMapRegion desert">DESERT</div>
-   <div class="wdMapRegion volcano">VOLCANO</div><div class="wdMapRegion forest">START AREA</div><div class="wdMapRegion island">ISLAND</div>
-   <div class="wdMapRegion island">COAST</div><div class="wdMapRegion forest">HIGHLANDS</div><div class="wdMapRegion island">OCEAN</div>
+  <h2 class="wdOverlayTitle">CHOOSE SPAWN LOCATION</h2>
+  <div class="wdOverlaySub">একটি জায়গায় চাপ দাও। নির্বাচিত জায়গাটি উজ্জ্বল হয়ে উঁচু দেখাবে।</div>
+  <div class="wdMapGrid" id="wdSpawnGrid">
+   <button type="button" class="wdMapRegion snow" data-spawn="snow" aria-pressed="false">❄ SNOW</button>
+   <button type="button" class="wdMapRegion forest" data-spawn="forest" aria-pressed="false">🌲 FOREST</button>
+   <button type="button" class="wdMapRegion desert" data-spawn="desert" aria-pressed="false">DESERT</button>
+   <button type="button" class="wdMapRegion volcano" data-spawn="volcano" aria-pressed="false">VOLCANO</button>
+   <button type="button" class="wdMapRegion forest selected" data-spawn="start" aria-pressed="true">✦ START AREA</button>
+   <button type="button" class="wdMapRegion island" data-spawn="island" aria-pressed="false">ISLAND</button>
+   <button type="button" class="wdMapRegion island" data-spawn="coast" aria-pressed="false">COAST</button>
+   <button type="button" class="wdMapRegion forest" data-spawn="highlands" aria-pressed="false">HIGHLANDS</button>
+   <button type="button" class="wdMapRegion island" data-spawn="ocean" aria-pressed="false">OCEAN EDGE</button>
   </div>
-  <div class="wdOverlaySub" style="margin-top:12px">Map preview: explore the world to discover regions.</div>
-  <button class="wdClose" data-wd-close="wdMapOverlay">BACK TO MENU</button>
+  <div class="wdOverlaySub" id="wdSpawnChoice" style="margin-top:12px">Selected: START AREA</div>
+  <button class="wdClose" id="wdConfirmSpawn" type="button">CONFIRM LOCATION · GENERATE WORLD</button>
+  <button class="wdClose" data-wd-close="wdMapOverlay" style="background:#ffffff14;color:#f2f6f3">BACK TO MENU</button>
  </div>
 </div>
 <div class="wdOverlay" id="wdSettingsOverlay" role="dialog" aria-modal="true" aria-label="Game settings">
@@ -1017,16 +1030,69 @@ if(wdQualityButton)wdQualityButton.addEventListener('click',()=>{
  renderer.setSize(innerWidth,innerHeight);
 });
 if(wdIntro&&wdStart){
- wdLoadText.textContent='WORLD READY · READY TO EXPLORE';
+ wdLoadText.textContent='WORLD MAP READY · CHOOSE WHERE TO BEGIN';
  wdLoadTrack.style.display='none';
  wdStart.style.display='block';
  wdStart.disabled=false;
- wdStart.addEventListener('click',()=>{
-  wdStart.disabled=true;
-  wdIntro.style.display='none';
-  document.body.classList.remove('wd-menu');
-  requestAnimationFrame(loop);
- },{once:true});
+ const spawnLocations={
+  snow:{x:12,z:-72,label:'SNOW'},
+  forest:{x:-32,z:-22,label:'FOREST'},
+  desert:{x:72,z:8,label:'DESERT'},
+  volcano:{x:-76,z:5,label:'VOLCANO'},
+  start:{x:0,z:12,label:'START AREA'},
+  island:{x:-72,z:34,label:'ISLAND'},
+  coast:{x:18,z:54,label:'COAST'},
+  highlands:{x:32,z:-36,label:'HIGHLANDS'},
+  ocean:{x:48,z:52,label:'OCEAN EDGE'}
+ };
+ let selectedSpawn='start';
+ const mapOverlay=document.getElementById('wdMapOverlay');
+ const spawnChoice=document.getElementById('wdSpawnChoice');
+ const confirmSpawn=document.getElementById('wdConfirmSpawn');
+ const selectSpawn=id=>{
+  if(!spawnLocations[id])return;
+  selectedSpawn=id;
+  document.querySelectorAll('#wdSpawnGrid [data-spawn]').forEach(el=>{
+   const active=el.dataset.spawn===id;
+   el.classList.toggle('selected',active);
+   el.setAttribute('aria-pressed',active?'true':'false');
+  });
+  if(spawnChoice)spawnChoice.textContent='Selected: '+spawnLocations[id].label;
+ };
+ document.querySelectorAll('#wdSpawnGrid [data-spawn]').forEach(el=>el.addEventListener('click',()=>selectSpawn(el.dataset.spawn)));
+ const openSpawnPicker=()=>{
+  selectSpawn('start');
+  if(mapOverlay)mapOverlay.style.display='flex';
+ };
+ wdStart.addEventListener('click',openSpawnPicker);
+ const mapButton=document.getElementById('wdWorldMap');
+ if(mapButton)mapButton.addEventListener('click',openSpawnPicker);
+ if(confirmSpawn)confirmSpawn.addEventListener('click',()=>{
+  const chosen=spawnLocations[selectedSpawn];
+  if(!chosen)return;
+  confirmSpawn.disabled=true;
+  confirmSpawn.textContent='GENERATING NEARBY WORLD…';
+  if(wdLoadText)wdLoadText.textContent='GENERATING '+chosen.label+'…';
+  if(wdLoadTrack)wdLoadTrack.style.display='block';
+  const ground=hillHeight(chosen.x,chosen.z);
+  player.position.set(chosen.x,ground,chosen.z);
+  if(typeof cat!=='undefined')cat.position.set(chosen.x+1.8,ground,chosen.z+1.2);
+  const target=new THREE.Vector3(chosen.x,ground+1.1,chosen.z);
+  camera.position.set(chosen.x+Math.sin(camYaw)*8,ground+5.2,chosen.z+Math.cos(camYaw)*8);
+  camera.lookAt(target);
+  camera.updateProjectionMatrix();
+  renderer.render(scene,camera);
+  requestAnimationFrame(()=>{
+   requestAnimationFrame(()=>{
+    if(mapOverlay)mapOverlay.style.display='none';
+    wdIntro.style.display='none';
+    document.body.classList.remove('wd-menu');
+    confirmSpawn.disabled=false;
+    confirmSpawn.textContent='CONFIRM LOCATION · GENERATE WORLD';
+    requestAnimationFrame(loop);
+   });
+  });
+ });
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 })();
