@@ -323,7 +323,36 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
   requested=true;confirm.disabled=true;confirm.textContent='GENERATING WORLD…';
   if(choice)choice.textContent='WORLD GENERATION STARTING · '+locations[selected];
   window.WD_PENDING_SPAWN=selected;
-  if(typeof window.WD_START_SELECTED_WORLD==='function')window.WD_START_SELECTED_WORLD(selected);
+  /* Wait for the 3D engine's start function instead of silently leaving the
+     player on GENERATING WORLD when the engine has not finished booting. */
+  const begin=()=>{
+   if(typeof window.WD_START_SELECTED_WORLD==='function'){
+    window.clearInterval(window.WD_SPAWN_READY_TIMER);
+    window.WD_SPAWN_READY_TIMER=null;
+    window.WD_START_SELECTED_WORLD(selected);
+    return true;
+   }
+   return false;
+  };
+  if(!begin()){
+   if(choice)choice.textContent='3D ENGINE STARTING…';
+   window.WD_SPAWN_READY_TRIES=0;
+   window.WD_SPAWN_READY_TIMER=window.setInterval(()=>{
+    window.WD_SPAWN_READY_TRIES++;
+    if(begin())return;
+    if(window.WD_SPAWN_READY_TRIES>=48){
+     window.clearInterval(window.WD_SPAWN_READY_TIMER);
+     window.WD_SPAWN_READY_TIMER=null;
+     requested=false;
+     confirm.disabled=false;
+     confirm.textContent='RETRY START GAME';
+     if(choice)choice.textContent='3D ENGINE READY হয়নি। পেজটি পুরো লোড হয়েছে কি না দেখো; আবার চেষ্টা করো।';
+     const status=document.getElementById('status');
+     if(status)status.textContent='START FAILED · 3D ENGINE DID NOT INITIALIZE';
+     console.error('WILD DREAMS: start function was not registered within 12 seconds.');
+    }
+   },250);
+  }
  });
  document.querySelectorAll('[data-wd-close="wdMapOverlay"]').forEach(b=>b.addEventListener('click',()=>{if(overlay)overlay.style.display='none';}));
 })();
