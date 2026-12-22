@@ -516,13 +516,16 @@ try {
 }
 const wdDpr=Number(window.devicePixelRatio||1);
 const wdPixelRatio=window.WD_GRAPHICS_PROFILE==='BALANCED-A12'?Math.min(wdDpr,.85):(window.WD_GRAPHICS_PROFILE==='HIGH'?Math.min(wdDpr,1.35):Math.min(wdDpr,1));
-renderer.setPixelRatio(wdPixelRatio); if(window.WD_RESIZE_RENDERER)window.WD_RESIZE_RENDERER();else renderer.setSize(innerWidth,innerHeight,false); renderer.shadowMap.enabled=false;
+renderer.setPixelRatio(wdPixelRatio); if(window.WD_RESIZE_RENDERER)window.WD_RESIZE_RENDERER();else renderer.setSize(innerWidth,innerHeight,false);
+// Scalable lighting: keep shadows off on A12-class devices, enable restrained shadows on stronger phones.
+renderer.shadowMap.enabled=window.WD_GRAPHICS_PROFILE!=='BALANCED-A12';
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 window.WD_RENDER_SCALE=wdPixelRatio;
 window.WD_ENGINE_STAGE='RENDERER_READY';
 renderer.domElement.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:1;';
 document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff3ff,0x536044,2));
-const sun=new THREE.DirectionalLight(0xfff1d6,2.2); sun.position.set(-25,45,20); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff1d6,2.2); sun.position.set(-25,45,20); sun.castShadow=renderer.shadowMap.enabled; sun.shadow.mapSize.set(window.WD_GRAPHICS_PROFILE==='HIGH'?1024:512,window.WD_GRAPHICS_PROFILE==='HIGH'?1024:512); sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:.02});
 const groundMat=new THREE.MeshStandardMaterial({color:0x557b3e,roughness:1,side:THREE.DoubleSide}), roadMat=mat(0x9a8b70), rockMat=mat(0x777b7b), barkMat=mat(0x65452b), leafMat=mat(0x285b35), skinMat=mat(0xd6a477), shirtMat=mat(0x315b9a), pantsMat=mat(0x28313d), catMat=mat(0xc9a36b);
 window.WD_ENGINE_STAGE='WORLD_BUILDING';
