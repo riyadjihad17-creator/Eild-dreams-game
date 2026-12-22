@@ -283,6 +283,51 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
  document.querySelectorAll('[data-wd-close]').forEach(b=>b.addEventListener('click',()=>{const el=document.getElementById(b.dataset.wdClose);if(el)el.style.display='none';}));
 })();
 </script>
+
+<script>
+/* Fast, independent menu controls: active before the heavy 3D world finishes booting. */
+(()=>{
+ const $=id=>document.getElementById(id);
+ const overlay=$('wdMapOverlay'), intro=$('wdIntro'), grid=$('wdSpawnGrid');
+ const choice=$('wdSpawnChoice'), confirm=$('wdConfirmSpawn');
+ const start=$('wdStart'), map=$('wdWorldMap');
+ const locations={snow:'SNOW',forest:'FOREST',desert:'DESERT',volcano:'VOLCANO',start:'CAMP',island:'ISLAND',coast:'COAST',highlands:'HIGHLANDS',ocean:'OCEAN EDGE'};
+ let selected=null, requested=false;
+ const select=id=>{
+  if(!locations[id])return;
+  selected=id;
+  grid?.querySelectorAll('[data-spawn]').forEach(card=>{
+   const active=card.dataset.spawn===id;
+   card.classList.toggle('selected',active);
+   card.setAttribute('aria-pressed',active?'true':'false');
+  });
+  if(choice)choice.textContent='✦ SELECTED · '+locations[id];
+  if(confirm){confirm.disabled=false;confirm.textContent='CONFIRM LOCATION · GENERATE WORLD';}
+ };
+ const open=()=>{
+  selected=null; requested=false;
+  grid?.querySelectorAll('[data-spawn]').forEach(card=>{
+   card.classList.remove('selected');card.setAttribute('aria-pressed','false');
+  });
+  if(choice)choice.textContent='একটি লোকেশন সিলেক্ট করো';
+  if(confirm){confirm.disabled=true;confirm.textContent='SELECT A LOCATION FIRST';}
+  if(overlay)overlay.style.display='flex';
+ };
+ start?.addEventListener('click',open);
+ map?.addEventListener('click',open);
+ grid?.querySelectorAll('[data-spawn]').forEach(card=>{
+  card.addEventListener('click',()=>select(card.dataset.spawn));
+ });
+ confirm?.addEventListener('click',()=>{
+  if(!selected||requested)return;
+  requested=true;confirm.disabled=true;confirm.textContent='GENERATING WORLD…';
+  if(choice)choice.textContent='WORLD GENERATION STARTING · '+locations[selected];
+  window.WD_PENDING_SPAWN=selected;
+  if(typeof window.WD_START_SELECTED_WORLD==='function')window.WD_START_SELECTED_WORLD(selected);
+ });
+ document.querySelectorAll('[data-wd-close="wdMapOverlay"]').forEach(b=>b.addEventListener('click',()=>{if(overlay)overlay.style.display='none';}));
+})();
+</script>
 <div id="rotateNotice"><div class="rotateCard">
 <div class="rotateArt" aria-hidden="true"><div class="rotatePhone"><span></span><i></i></div><div class="rotateArrow">LANDSCAPE</div></div>
 <div class="rotateEyebrow">WILD DREAMS · MOBILE EDITION</div>
@@ -1109,85 +1154,44 @@ if(wdQualityButton)wdQualityButton.addEventListener('click',()=>{
  renderer.shadowMap.enabled=false;
  renderer.setSize(innerWidth,innerHeight);
 });
-if(wdIntro&&wdStart){
- wdStart.style.display='block';
- wdStart.disabled=false;
- const spawnLocations={
-  snow:{x:12,z:-72,label:'SNOW'},
-  forest:{x:-32,z:-22,label:'FOREST'},
-  desert:{x:72,z:8,label:'DESERT'},
-  volcano:{x:-76,z:5,label:'VOLCANO'},
-  start:{x:0,z:12,label:'START AREA'},
-  island:{x:-72,z:34,label:'ISLAND'},
-  coast:{x:18,z:54,label:'COAST'},
-  highlands:{x:32,z:-36,label:'HIGHLANDS'},
-  ocean:{x:48,z:52,label:'OCEAN EDGE'}
- };
- let selectedSpawn=null;
- const mapOverlay=document.getElementById('wdMapOverlay');
- const spawnChoice=document.getElementById('wdSpawnChoice');
+
+const spawnLocations={
+ snow:{x:12,z:-72,label:'SNOW'},forest:{x:-32,z:-22,label:'FOREST'},
+ desert:{x:72,z:8,label:'DESERT'},volcano:{x:-76,z:5,label:'VOLCANO'},
+ start:{x:0,z:12,label:'CAMP'},island:{x:-72,z:34,label:'ISLAND'},
+ coast:{x:18,z:54,label:'COAST'},highlands:{x:32,z:-36,label:'HIGHLANDS'},
+ ocean:{x:48,z:52,label:'OCEAN EDGE'}
+};
+window.WD_START_SELECTED_WORLD=(id)=>{
+ const chosen=spawnLocations[id]; if(!chosen)return;
  const confirmSpawn=document.getElementById('wdConfirmSpawn');
- const selectSpawn=id=>{
-  if(!spawnLocations[id])return;
-  selectedSpawn=id;
-  document.querySelectorAll('#wdSpawnGrid [data-spawn]').forEach(el=>{
-   const active=el.dataset.spawn===id;
-   el.classList.toggle('selected',active);
-   el.setAttribute('aria-pressed',active?'true':'false');
-  });
-  if(spawnChoice)spawnChoice.textContent='✦ SELECTED · '+spawnLocations[id].label;
-   if(confirmSpawn)confirmSpawn.disabled=false;
- };
- document.querySelectorAll('#wdSpawnGrid [data-spawn]').forEach(el=>el.addEventListener('click',()=>selectSpawn(el.dataset.spawn)));
- const openSpawnPicker=()=>{
-   selectedSpawn=null;
-   document.querySelectorAll('#wdSpawnGrid [data-spawn]').forEach(el=>{
-    el.classList.remove('selected'); el.setAttribute('aria-pressed','false');
-   });
-   if(spawnChoice)spawnChoice.textContent='একটি লোকেশন সিলেক্ট করো';
-   if(confirmSpawn){confirmSpawn.disabled=true;confirmSpawn.textContent='SELECT A LOCATION FIRST';}
-   if(mapOverlay)mapOverlay.style.display='flex';
-  };
- wdStart.addEventListener('click',openSpawnPicker);
- const mapButton=document.getElementById('wdWorldMap');
- if(mapButton)mapButton.addEventListener('click',openSpawnPicker);
- if(confirmSpawn)confirmSpawn.addEventListener('click',()=>{
-  const chosen=spawnLocations[selectedSpawn];
-  if(!chosen)return;
-  confirmSpawn.disabled=true;
-  confirmSpawn.textContent='GENERATING NEARBY WORLD…';
-  if(wdLoadText)wdLoadText.textContent='GENERATING '+chosen.label+'…';
-  if(wdLoadTrack)wdLoadTrack.style.display='block';
+ const choice=document.getElementById('wdSpawnChoice');
+ const overlay=document.getElementById('wdMapOverlay');
+ if(confirmSpawn){confirmSpawn.disabled=true;confirmSpawn.textContent='GENERATING WORLD…';}
+ try{
   const ground=hillHeight(chosen.x,chosen.z);
   player.position.set(chosen.x,ground,chosen.z);
   if(typeof cat!=='undefined')cat.position.set(chosen.x+1.8,ground,chosen.z+1.2);
-  const target=new THREE.Vector3(chosen.x,ground+1.1,chosen.z);
   camera.position.set(chosen.x+Math.sin(camYaw)*8,ground+5.2,chosen.z+Math.cos(camYaw)*8);
-  camera.lookAt(target);
+  camera.lookAt(new THREE.Vector3(chosen.x,ground+1.1,chosen.z));
   camera.updateProjectionMatrix();
   renderer.render(scene,camera);
-  // Brief, explicit completion state after the selected spawn is applied.
-  confirmSpawn.textContent='WORLD GENERATED ✓';
-  if(spawnChoice)spawnChoice.textContent='✓ WORLD GENERATED · '+chosen.label;
-  requestAnimationFrame(()=>{
-   requestAnimationFrame(()=>{
-    if(wdLoadText)wdLoadText.textContent='WORLD GENERATED · '+chosen.label;
-    if(wdLoadTrack)wdLoadTrack.style.display='none';
-    if(spawnChoice)spawnChoice.textContent='✓ WORLD GENERATED · '+chosen.label;
-    confirmSpawn.textContent='WORLD GENERATED ✓';
-    // Keep the completion state visible briefly before entering gameplay.
-    setTimeout(()=>{
-     if(mapOverlay)mapOverlay.style.display='none';
-     wdIntro.style.display='none';
-     document.body.classList.remove('wd-menu');
-     confirmSpawn.disabled=false;
-     confirmSpawn.textContent='CONFIRM LOCATION · GENERATE WORLD';
-     requestAnimationFrame(loop);
-    },850);
-   });
-  });
- });
-}
+  if(confirmSpawn)confirmSpawn.textContent='WORLD GENERATED ✓';
+  if(choice)choice.textContent='✓ WORLD GENERATED · '+chosen.label;
+  setTimeout(()=>{
+   if(overlay)overlay.style.display='none';
+   if(wdIntro)wdIntro.style.display='none';
+   document.body.classList.remove('wd-menu');
+   requestAnimationFrame(loop);
+  },650);
+ }catch(err){
+  console.error('World start failed:',err);
+  if(confirmSpawn){confirmSpawn.disabled=false;confirmSpawn.textContent='RETRY GENERATE WORLD';}
+  if(choice)choice.textContent='World start failed. আবার চেষ্টা করো।';
+ }
+};
+if(window.WD_PENDING_SPAWN)window.WD_START_SELECTED_WORLD(window.WD_PENDING_SPAWN);
+
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 })();
 </script>
