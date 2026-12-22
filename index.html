@@ -597,9 +597,13 @@ for(const [x,z,s] of [[-3,7,.95],[10,12,1],[-5,-14,1.2],[8,-22,1.1],[26,5,1.4],[
 // Biome dressing: snow pines, desert cacti, volcanic basalt and island palms.
 function addPine(x,z,s=1){
  const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.25*s,2.1*s,7),barkMat);trunk.position.y=1.05*s;g.add(trunk);
- for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry((1.15-i*.22)*s,2.1*s,7),mat(0x42645d));cone.position.y=(2.1+i*.75)*s;g.add(cone);}
- scene.add(g);obstacles.push({x,z,r:.72*s});
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.25*s,2.1*s,7),barkMat);trunk.position.y=1.05*s;trunk.castShadow=true;g.add(trunk);
+ for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry((1.15-i*.22)*s,2.1*s,7),mat(0x42645d));cone.position.y=(2.1+i*.75)*s;cone.castShadow=true;g.add(cone);}
+ scene.add(g);
+ const obstacle={x,z,r:.72*s,kind:'pine',group:g};obstacles.push(obstacle);
+ const pineRef={x,z,s,group:g,hits:0,active:true,obstacle,falling:false,fallProgress:0,fallDir:Math.random()<.5?-1:1,wobble:0};
+ harvestableTrees.push(pineRef);
+ streamedWorldObjects.push({x,z,group:g,active:()=>pineRef.active||pineRef.falling});
 }
 function addCactus(x,z,s=1){
  const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const green=mat(0x39734b);
@@ -619,7 +623,8 @@ function addPalm(x,z,s=1){
  for(let i=0;i<7;i++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.22*s,2.4*s,5),mat(0x347447));leaf.position.y=3.25*s;leaf.rotation.z=Math.PI/2;leaf.rotation.y=i*Math.PI*2/7;leaf.scale.set(1,1,.65);g.add(leaf);}
  scene.add(g);obstacles.push({x,z,r:.55*s});
 }
-for(const [x,z,s] of [[58,-57,1.2],[76,-48,1],[89,-66,1.1],[52,-78,1.3]])addPine(x,z,s);
+for(const [x,z,s] of [[58,-57,1.2],[76,-48,1],[89,-66,1.1],[52,-78,1.3],
+ [7,-68,.95],[17,-66,1.15],[27,-78,1],[3,-88,.9],[24,-92,1.1],[38,-62,.95]])addPine(x,z,s);
 for(const [x,z,s] of [[58,8,1],[72,18,1.2],[88,34,1],[54,42,.9],[96,4,1.1]])addCactus(x,z,s);
 for(const [x,z,s] of [[-62,-30,1.1],[-80,-18,1.3],[-55,-67,1.2],[-91,-48,1]])addBasalt(x,z,s);
 for(const [x,z,s] of [[-76,35,1.1],[-88,53,1.2],[-57,48,1],[72,51,1.1]])addPalm(x,z,s);
@@ -631,10 +636,23 @@ addSign(0,0,'Forest');addSign(67,-32,'Snow');addSign(70,30,'Desert');addSign(-70
 window.WD_ENGINE_STAGE='TERRAIN_READY';
 const player=new THREE.Group();scene.add(player);
 const playerBody=new THREE.Group();player.add(playerBody);
-const playerLegs=[];
+const playerLegs=[],playerArms=[];
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),shirtMat);torso.position.y=1.35;torso.castShadow=true;playerBody.add(torso);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skinMat);head.position.y=2.15;head.castShadow=true;playerBody.add(head);
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8,0,Math.PI*2,0,Math.PI*.55),mat(0x30251d));hair.position.y=2.28;playerBody.add(hair);
+/* Clear arms, hands and simple face details so the avatar silhouette reads clearly. */
+for(const side of [-1,1]){
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.55,3,7),shirtMat);
+ arm.position.set(side*.48,1.48,0);arm.rotation.z=side*.22;arm.castShadow=true;playerBody.add(arm);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),skinMat);
+ hand.position.set(side*.55,1.06,.02);hand.castShadow=true;playerBody.add(hand);
+ playerArms.push({arm,hand,side});
+}
+const eyeMat=mat(0x241d19);
+for(const side of [-1,1]){
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),eyeMat);
+ eye.position.set(side*.105,2.18,.255);playerBody.add(eye);
+}
 for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,3,6),pantsMat);leg.position.set(x,.48,0);playerBody.add(leg);playerLegs.push(leg);}
 player.position.set(0,hillHeight(0,12),12);
 
@@ -663,8 +681,9 @@ function moveAvoid(entity,dx,dz,r){
  for(const a of offsets){
   const ang=base+a, sx=Math.cos(ang)*step, sz=Math.sin(ang)*step;
   /* Keep the player and companions on the visible, walkable terrain. */
-  const nx=Math.max(-104,Math.min(104,entity.position.x+sx));
-  const nz=Math.max(-104,Math.min(104,entity.position.z+sz));
+  const nx=Math.max(-99,Math.min(99,entity.position.x+sx));
+  const nz=Math.max(-99,Math.min(99,entity.position.z+sz));
+  if(Math.hypot(nx-entity.position.x,nz-entity.position.z)<1e-5)continue;
   if(collides(nx,nz,r))continue;
   // Reward forward progress; a small clearance bonus discourages scraping obstacles.
   let clearance=3;
@@ -1166,7 +1185,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  const slopeZ=(hillHeight(player.position.x,player.position.z+slopeStep)-hillHeight(player.position.x,player.position.z-slopeStep))/(2*slopeStep);
  playerBody.rotation.z=Math.atan(-slopeX)*.42;playerBody.rotation.x=Math.atan(slopeZ)*.42;
  playerBody.position.y=moving&&onGround?Math.sin(clock.elapsedTime*10)*.045:0;
- if(playerLegs.length===2){const stride=moving&&onGround?Math.sin(clock.elapsedTime*10)*.42:0;playerLegs[0].rotation.x=stride;playerLegs[1].rotation.x=-stride;}
+ if(playerLegs.length===2){const stride=moving&&onGround?Math.sin(clock.elapsedTime*10)*.42:0;playerLegs[0].rotation.x=stride;playerLegs[1].rotation.x=-stride;for(const a of playerArms){a.arm.rotation.x=-stride*.75;a.hand.position.y=1.06+Math.sin(clock.elapsedTime*10+(a.side>0?Math.PI:0))*(moving&&onGround?.035:0);}}
  // Pet follows from behind-right, keeping a separate body/head and avoiding obstacles too.
  const desiredX=player.position.x+Math.sin(player.rotation.y+1.0)*2.1;
  const desiredZ=player.position.z+Math.cos(player.rotation.y+1.0)*2.1;
