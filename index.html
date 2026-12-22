@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>WILD DREAMS — Master Build (100% Prototype · Analog Joystick + Camera Relative Controls)</title>
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;font-family:system-ui,Arial;touch-action:none;overscroll-behavior:none}
@@ -25,7 +25,23 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;fon
 #toast{position:fixed;left:50%;bottom:205px;transform:translateX(-50%);z-index:10;background:#10251df0;color:white;padding:8px 12px;border-radius:12px;font-size:12px;max-width:80vw;text-align:center;display:none}
 @media(max-width:420px){#systems{top:76px;right:7px;max-width:104px}#systemPanel{right:7px;top:260px;width:154px}#combatHud{top:100px;min-width:120px}#progressHud{top:196px;max-width:130px}#help{max-width:43%;font-size:10px}}
 </style>
-
+<style>
+/* Compact controls for short in-app browsers / landscape phones. */
+@media (max-height:620px){
+ #help{display:none!important}
+ #systems{top:8px!important;right:8px!important;max-width:clamp(94px,18vw,150px)!important;gap:4px!important}
+ .sysbtn{font-size:clamp(10px,1.7vh,13px)!important;padding:clamp(6px,1.2vh,9px)!important}
+ #pad{left:max(8px,env(safe-area-inset-left))!important;bottom:max(8px,env(safe-area-inset-bottom))!important;width:clamp(86px,17vh,116px)!important;height:clamp(86px,17vh,116px)!important}
+ #stickKnob{width:clamp(40px,8vh,50px)!important;height:clamp(40px,8vh,50px)!important}
+ #jump{right:max(10px,env(safe-area-inset-right))!important;bottom:clamp(62px,12vh,82px)!important;width:clamp(54px,10vh,68px)!important;height:clamp(54px,10vh,68px)!important}
+ #attack{right:max(8px,env(safe-area-inset-right))!important;bottom:max(8px,env(safe-area-inset-bottom))!important;width:clamp(64px,12vh,82px)!important;height:clamp(42px,8vh,56px)!important;z-index:20!important}
+ #command{right:clamp(78px,15vh,102px)!important;bottom:max(8px,env(safe-area-inset-bottom))!important;width:clamp(68px,13vh,88px)!important;height:clamp(42px,8vh,56px)!important;z-index:20!important}
+ #systems,.ctrl,#pad{pointer-events:auto}
+ #hud{max-width:42vw;font-size:clamp(10px,1.7vh,13px)}
+ #progressHud{top:clamp(92px,18vh,150px)!important;max-width:30vw;font-size:clamp(9px,1.5vh,11px)}
+ #toast{bottom:clamp(70px,14vh,110px)!important}
+}
+</style>
 
 <style>
 #inventoryOverlay{position:fixed;inset:0;z-index:30;display:none;background:#07131bdc;color:#fff;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
@@ -589,7 +605,11 @@ function addCactus(x,z,s=1){
  const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const green=mat(0x39734b);
  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.25*s,.3*s,2.3*s,8),green);stem.position.y=1.15*s;g.add(stem);
  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.12*s,.14*s,1.0*s,7),green);arm.position.set(.38*s,1.1*s,0);arm.rotation.z=-.65;g.add(arm);
- scene.add(g);obstacles.push({x,z,r:.52*s});
+ scene.add(g);
+ const obstacle={x,z,r:.52*s,kind:'cactus',group:g};obstacles.push(obstacle);
+ const cactusRef={x,z,s,group:g,hits:0,active:true,obstacle,falling:false,fallProgress:0,fallDir:Math.random()<.5?-1:1,wobble:0,isCactus:true};
+ harvestableTrees.push(cactusRef);
+ streamedWorldObjects.push({x,z,group:g,active:()=>cactusRef.active||cactusRef.falling});
 }
 function addBasalt(x,z,s=1){
  const y=hillHeight(x,z),m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),mat(0x343638));m.position.set(x,y+.7*s,z);m.scale.set(.85*s,1.25*s,.8*s);m.rotation.y=.7;m.castShadow=true;scene.add(m);obstacles.push({x,z,r:.9*s});
@@ -642,7 +662,9 @@ function moveAvoid(entity,dx,dz,r){
  let best=null,bestScore=-Infinity;
  for(const a of offsets){
   const ang=base+a, sx=Math.cos(ang)*step, sz=Math.sin(ang)*step;
-  const nx=entity.position.x+sx,nz=entity.position.z+sz;
+  /* Keep the player and companions on the visible, walkable terrain. */
+  const nx=Math.max(-104,Math.min(104,entity.position.x+sx));
+  const nz=Math.max(-104,Math.min(104,entity.position.z+sz));
   if(collides(nx,nz,r))continue;
   // Reward forward progress; a small clearance bonus discourages scraping obstacles.
   let clearance=3;
@@ -1026,7 +1048,22 @@ function interactCreature(){
  if(questStep===4)questStep=5;
  updateSystemsUI();toast(`${best.userData.name} bonded · Creature Log updated`);
 }
-document.getElementById('gatherBtn').addEventListener('click',gatherResource);
+const gatherButton=document.getElementById('gatherBtn');
+gatherButton.addEventListener('click',gatherResource);
+let gatherPromptClock=0;
+function updateGatherPrompt(dt){
+ gatherPromptClock+=dt;if(gatherPromptClock<.22)return;gatherPromptClock=0;
+ let nearest=null,best=6.4;
+ for(const t of harvestableTrees){if(!t.active)continue;const d=Math.hypot(player.position.x-t.x,player.position.z-t.z);if(d<best){best=d;nearest=t;}}
+ if(nearest){
+  gatherButton.textContent=nearest.isCactus?'🪓 CHOP CACTUS':'🪓 CHOP TREE';
+  gatherButton.style.background='#8a642b';
+ }else{
+  const node=nearestResource();
+  gatherButton.textContent=node?'✦ GATHER RESOURCE':'🪓 CHOP / GATHER';
+  gatherButton.style.background=node?'#356b42':'#254b3b';
+ }
+}
 document.getElementById('buildBtn').addEventListener('click',buildBase);
 document.getElementById('craftBtn').addEventListener('click',openCrafting);
 document.getElementById('interactBtn').addEventListener('click',interactCreature);
@@ -1098,7 +1135,7 @@ const WORLD_VIEW_RADIUS=72;
 window.WD_ENGINE_STAGE='LOOP_READY';
 function loop(){
  try{
-const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffects(dt);
+const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffects(dt);updateGatherPrompt(dt);
  if(clock.elapsedTime-lastWorldCull>.25){lastWorldCull=clock.elapsedTime;const r2=WORLD_VIEW_RADIUS*WORLD_VIEW_RADIUS;for(const obj of streamedWorldObjects){const dx=obj.x-player.position.x,dz=obj.z-player.position.z;obj.group.visible=dx*dx+dz*dz<=r2&&obj.active();}}
  let f=Math.max(-1,Math.min(1,-joyY+(keys.forward||keys.w||keys.arrowup?1:0)-(keys.back||keys.s||keys.arrowdown?1:0)));
  let side=Math.max(-1,Math.min(1,joyX+(keys.right||keys.d||keys.arrowright?1:0)-(keys.left||keys.a||keys.arrowleft?1:0)));
@@ -1303,7 +1340,14 @@ window.WD_START_SELECTED_WORLD=(id)=>{
 };
 if(window.WD_PENDING_SPAWN)window.WD_START_SELECTED_WORLD(window.WD_PENDING_SPAWN);
 
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function resizeGameViewport(){
+ const w=Math.max(1,document.documentElement.clientWidth||innerWidth);
+ const h=Math.max(1,document.documentElement.clientHeight||innerHeight);
+ camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+}
+addEventListener('resize',resizeGameViewport);
+addEventListener('orientationchange',()=>setTimeout(resizeGameViewport,120));
+if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGameViewport);
 window.WD_ENGINE_STAGE='ENGINE_READY';
 } catch(err) {
  window.WD_ENGINE_STAGE='ENGINE_CRASH';
