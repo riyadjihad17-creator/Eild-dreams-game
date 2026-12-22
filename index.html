@@ -1259,7 +1259,21 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  document.getElementById('creaturePanel').textContent=nearby.length?`কাছের Creature: ${nearby.slice(0,3).map(c=>c.name).join(' · ')}`:'Creature Log: ৫টি প্রাথমিক প্রজাতি তৈরি';
  const target=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
  const cp= new THREE.Vector3(target.x+Math.sin(camYaw)*10*Math.cos(camPitch),target.y+4+Math.sin(camPitch)*7,target.z+Math.cos(camYaw)*10*Math.cos(camPitch));
- camera.position.lerp(cp,1-Math.exp(-8.5*dt));camera.lookAt(target);
+ /* Terrain-aware camera: keep the full sight line above intervening hills. */
+ let ridgeClearance=cp.y;
+ for(let sample=1;sample<=14;sample++){
+  const t=sample/15;
+  const sx=target.x+(cp.x-target.x)*t;
+  const sz=target.z+(cp.z-target.z)*t;
+  const terrainTop=hillHeight(sx,sz)+1.35;
+  if(terrainTop>ridgeClearance)ridgeClearance=terrainTop;
+ }
+ cp.y=Math.max(cp.y,ridgeClearance);
+ const cameraBlend=1-Math.exp(-10*dt);
+ camera.position.lerp(cp,cameraBlend);
+ const localGround=hillHeight(camera.position.x,camera.position.z);
+ if(camera.position.y<localGround+1.6)camera.position.y=localGround+1.6;
+ camera.lookAt(target);
  const biomeNames={forest:'Forest',snow:'Snow Region',desert:'Desert',volcano:'Volcanic Region',island:'Island', 'ocean-coast':'Ocean Coast'};
  document.getElementById('status').textContent=`${biomeNames[biomeAt(player.position.x,player.position.z)]} · উচ্চতা ${groundY.toFixed(1)}m · ${moving?'চলছে':'অন্বেষণ করো'}`;
  renderer.render(scene,camera);
