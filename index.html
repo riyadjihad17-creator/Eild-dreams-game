@@ -140,6 +140,32 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;fon
 body.wd-menu #gameShareBtn{display:none;}
 .wdFoot{font-size:11px;color:#91aaa5;margin-top:22px;letter-spacing:.6px}
 body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.wd-menu #look,body.wd-menu #systems,body.wd-menu #creaturePanel,body.wd-menu #combatHud,body.wd-menu #progressHud,body.wd-menu #attack,body.wd-menu #command{visibility:hidden}
+ 
+/* Premium compact biome preview cards */
+#wdSpawnGrid{gap:9px;padding:10px;background:linear-gradient(145deg,#102c31,#173d3b 55%,#0c2530)}
+#wdSpawnGrid .wdMapRegion{gap:5px;padding:6px;border-radius:12px;background:linear-gradient(180deg,#1b3b3c,#10272e);border:1px solid #d9eee333;box-shadow:0 5px 12px #0005;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,filter .18s ease}
+#wdSpawnGrid .wdScene{height:76px;min-height:76px;border-radius:8px;isolation:isolate;box-shadow:inset 0 -12px 18px #061b2344}
+#wdSpawnGrid .wdScene:before{height:55%;bottom:0;left:-5%;right:-5%;filter:drop-shadow(0 -2px 2px #ffffff18)}
+#wdSpawnGrid .wdScene:after{content:"";position:absolute;z-index:0;left:-5%;right:-5%;bottom:-2px;height:25%;background:linear-gradient(180deg,#173c37aa,#102d2d);clip-path:polygon(0 35%,20% 0,38% 45%,58% 12%,78% 40%,100% 5%,100% 100%,0 100%);opacity:.8}
+#wdSpawnGrid .wdSceneMark{z-index:2;right:7px;top:5px;font-size:13px;text-shadow:0 1px 5px #1a2938}
+#wdSpawnGrid .wdSceneArt{z-index:3;font-size:35px;transform:translateY(3px);filter:drop-shadow(0 4px 3px #071b1b99)}
+#wdSpawnGrid .wdSceneAccent{z-index:4;left:7px;bottom:3px;font-size:18px}
+#wdSpawnGrid .wdSceneLabel{font-size:9px;letter-spacing:1.15px;padding:1px 0 2px;color:#e9f4eb}
+#wdSpawnGrid .wdMapRegion.selected{transform:translateY(-5px) scale(1.045);border:2px solid #e9efb5;background:linear-gradient(180deg,#355447,#183b37);box-shadow:0 12px 24px #0009,0 0 0 2px #e9efb544,0 0 18px #d8e9a955;filter:brightness(1.12)}
+#wdSpawnGrid .wdMapRegion.selected .wdScene{box-shadow:inset 0 0 0 2px #f2f5c8,0 4px 12px #0006}
+#wdSpawnGrid .snow .wdScene{background:linear-gradient(180deg,#79b9d4 0%,#d8eef0 54%,#dce8e7 55%,#7dabb5 100%)}
+#wdSpawnGrid .snow .wdScene:before{background:linear-gradient(135deg,#fff 0 38%,#c5e2e8 39% 58%,#f4fbfc 59%);clip-path:polygon(0 92%,23% 20%,39% 64%,61% 0,80% 60%,100% 22%,100% 100%,0 100%)}
+#wdSpawnGrid .forest .wdScene{background:linear-gradient(180deg,#82c9bd 0%,#d0dfa9 54%,#6b9b59 55%,#285a42 100%)}
+#wdSpawnGrid .forest .wdScene:before{background:linear-gradient(140deg,#42784d,#1f553f);clip-path:polygon(0 72%,18% 5%,34% 70%,52% 0,69% 72%,84% 15%,100% 72%,100% 100%,0 100%)}
+#wdSpawnGrid .desert .wdScene{background:linear-gradient(180deg,#f5c77e 0%,#f8dfa4 55%,#e7bd78 56%,#a66c3d 100%)}
+#wdSpawnGrid .desert .wdScene:before{background:linear-gradient(160deg,#d9a35c,#b97b43);clip-path:polygon(0 52%,26% 25%,48% 57%,73% 9%,100% 48%,100% 100%,0 100%)}
+#wdSpawnGrid .volcano .wdScene{background:linear-gradient(180deg,#6a8794 0%,#d18d6b 54%,#5a4646 55%,#251f29 100%)}
+#wdSpawnGrid .volcano .wdScene:before{background:linear-gradient(120deg,#49333a,#241f2a);clip-path:polygon(0 100%,25% 55%,49% 0,72% 58%,100% 100%)}
+#wdSpawnGrid .island .wdScene{background:linear-gradient(180deg,#78cce1 0%,#d4f0d9 52%,#45afbb 53%,#125d79 100%)}
+#wdSpawnGrid .island .wdScene:before{background:linear-gradient(180deg,#ead39b,#b9a06a);clip-path:polygon(0 75%,22% 68%,50% 46%,78% 69%,100% 76%,100% 100%,0 100%)}
+#wdSpawnGrid .island .wdScene:after{background:linear-gradient(180deg,#37b9c7aa,#07506e);clip-path:polygon(0 20%,100% 0,100% 100%,0 100%);height:32%}
+@media(max-width:480px){#wdSpawnGrid{gap:7px;padding:8px}#wdSpawnGrid .wdScene{height:65px;min-height:65px}#wdSpawnGrid .wdSceneArt{font-size:30px}#wdSpawnGrid .wdSceneAccent{font-size:16px}#wdSpawnGrid .wdSceneLabel{font-size:8px;letter-spacing:.8px}}
+
 </style>
 </head>
 <body class="wd-menu">
@@ -164,7 +190,7 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
 <div class="wdOverlay" id="wdMapOverlay" role="dialog" aria-modal="true" aria-label="Choose spawn location">
  <div class="wdOverlayCard">
   <h2 class="wdOverlayTitle">CHOOSE SPAWN LOCATION</h2>
-  <div class="wdOverlaySub">একটি জায়গায় চাপ দাও। নির্বাচিত জায়গাটি উজ্জ্বল হয়ে উঁচু দেখাবে।</div>
+  <div class="wdOverlaySub">একটি দৃশ্য বেছে নাও · SELECT YOUR STARTING BIOME</div>
   <div class="wdMapGrid" id="wdSpawnGrid">
    <button type="button" class="wdMapRegion snow" data-spawn="snow" aria-label="Spawn at SNOW" aria-pressed="false">
     <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">❄</span><span class="wdSceneArt">🏔️</span><span class="wdSceneAccent">🌲</span></span>
@@ -203,7 +229,7 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
     <span class="wdSceneLabel">OCEAN</span>
    </button>
   </div>
-  <div class="wdOverlaySub" id="wdSpawnChoice" style="margin-top:12px">Selected: START AREA</div>
+  <div class="wdOverlaySub" id="wdSpawnChoice" style="margin-top:12px">✦ SELECTED · START</div>
   <button class="wdClose" id="wdConfirmSpawn" type="button">CONFIRM LOCATION · GENERATE WORLD</button>
   <button class="wdClose" data-wd-close="wdMapOverlay" style="background:#ffffff14;color:#f2f6f3">BACK TO MENU</button>
  </div>
