@@ -645,6 +645,7 @@ addSign(0,0,'Forest');addSign(67,-32,'Snow');addSign(70,30,'Desert');addSign(-70
 window.WD_ENGINE_STAGE='TERRAIN_READY';
 const player=new THREE.Group();scene.add(player);
 const playerBody=new THREE.Group();player.add(playerBody);
+const heldItemGroup=new THREE.Group();heldItemGroup.position.set(.66,1.03,.18);playerBody.add(heldItemGroup);
 const playerLegs=[],playerArms=[];
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),shirtMat);torso.position.y=1.35;torso.castShadow=true;playerBody.add(torso);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skinMat);head.position.y=2.15;head.castShadow=true;playerBody.add(head);
@@ -763,19 +764,29 @@ function makeWildCreature(def){
 }
 creatureDefs.forEach(makeWildCreature);
 
-// Non-graphic fantasy combat practice target. This is a training guardian,
-// not a real-world weapon simulation or a creature from the final roster.
+// Training Guardian: a larger, readable fantasy creature silhouette.
 const guardian=new THREE.Group();
 guardian.position.set(0,hillHeight(0,5),5);
-const guardianMat=mat(0x596477),guardianGlow=mat(0x63c9d5);
-const guardianBody=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),guardianMat);
-guardianBody.scale.set(.9,1.25,.72);guardianBody.position.y=1.25;guardian.add(guardianBody);
-const guardianCore=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),guardianGlow);
-guardianCore.position.set(0,1.35,.68);guardian.add(guardianCore);
-for(const sx of [-.55,.55]){
- const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.65,3,6),guardianMat);
- arm.position.set(sx,1.2,.05);arm.rotation.z=sx*.35;guardian.add(arm);
+const guardianMat=mat(0x526b70),guardianGlow=mat(0x63d9ce),guardianDark=mat(0x263d43),guardianEye=mat(0xffc76b);
+const guardianBody=new THREE.Mesh(new THREE.CapsuleGeometry(.72,.95,6,12),guardianMat);
+guardianBody.scale.set(1.12,1.12,.88);guardianBody.position.y=1.75;guardian.add(guardianBody);
+const guardianChest=new THREE.Mesh(new THREE.SphereGeometry(.62,16,12),guardianDark);
+guardianChest.scale.set(1,.8,.5);guardianChest.position.set(0,1.8,.52);guardian.add(guardianChest);
+const guardianHead=new THREE.Mesh(new THREE.SphereGeometry(.58,16,12),guardianMat);
+guardianHead.scale.set(1.15,.82,1);guardianHead.position.set(0,2.75,.18);guardian.add(guardianHead);
+const guardianMuzzle=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),guardianDark);
+guardianMuzzle.scale.set(1,.65,.8);guardianMuzzle.position.set(0,2.55,.68);guardian.add(guardianMuzzle);
+for(const sx of [-1,1]){
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),guardianEye);eye.position.set(sx*.27,2.82,.66);guardian.add(eye);
+ const horn=new THREE.Mesh(new THREE.ConeGeometry(.19,.62,7),guardianDark);horn.position.set(sx*.39,3.28,.02);horn.rotation.z=-sx*.32;guardian.add(horn);
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.82,4,8),guardianMat);arm.position.set(sx*.88,1.85,.05);arm.rotation.z=-sx*.24;guardian.add(arm);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),guardianDark);hand.position.set(sx*1.02,1.25,.16);guardian.add(hand);
+ const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.62,4,8),guardianDark);leg.position.set(sx*.4,.48,.02);guardian.add(leg);
+ const foot=new THREE.Mesh(new THREE.BoxGeometry(.48,.2,.62),guardianMat);foot.position.set(sx*.4,.12,.22);guardian.add(foot);
 }
+const guardianTail=new THREE.Mesh(new THREE.ConeGeometry(.25,1.25,8),guardianDark);guardianTail.position.set(0,1.15,-.92);guardianTail.rotation.x=-Math.PI/2;guardian.add(guardianTail);
+const guardianCore=new THREE.Mesh(new THREE.SphereGeometry(.23,14,10),guardianGlow);
+guardianCore.position.set(0,1.85,.99);guardian.add(guardianCore);
 guardian.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 scene.add(guardian);
 guardian.userData={hp:100,maxHp:100,alive:true,attackClock:0,flash:0};
@@ -836,6 +847,33 @@ function addInventoryResource(id,name,qty){let item=backpack.find(x=>x.id===id);
 let selectedInventory=null;
 const quickSlots=[null,null,null,null];
 let equippedItem=null;
+function updateHeldEquipment(item=equippedItem){
+ heldItemGroup.clear();if(!item)return;
+ const metal=mat(0x9aa8b1),wood=mat(0x80512d),glow=mat(0x66d6c9);
+ const id=(item.id||'').toLowerCase(),name=(item.name||'').toLowerCase();
+ const make=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;heldItemGroup.add(o);return o;};
+ if(id.includes('axe')||name.includes('axe')){
+  make(new THREE.CylinderGeometry(.055,.07,.9,8),wood,0,.3,0,0,0,-.12);
+  make(new THREE.BoxGeometry(.16,.5,.18),metal,.12,.63,0,0,0,-.25);
+  make(new THREE.BoxGeometry(.25,.18,.2),metal,.2,.8,0,0,0,-.25);
+ }else if(id.includes('pickaxe')||name.includes('pick')){
+  make(new THREE.CylinderGeometry(.055,.07,1.05,8),wood,0,.35,0,0,0,-.12);
+  make(new THREE.BoxGeometry(.72,.13,.16),metal,0,.83,0);
+  make(new THREE.ConeGeometry(.12,.38,6),metal,-.42,.83,0,0,0,Math.PI/2);
+  make(new THREE.ConeGeometry(.12,.38,6),metal,.42,.83,0,0,0,-Math.PI/2);
+ }else if(id.includes('blade')||id.includes('sword')||item.type==='weapon'){
+  make(new THREE.CylinderGeometry(.045,.055,.32,8),wood,0,.12,0);
+  make(new THREE.BoxGeometry(.42,.09,.12),metal,0,.34,0);
+  make(new THREE.BoxGeometry(.13,.78,.09),metal,0,.76,0);
+ }else if(item.type==='potion'||id.includes('potion')){
+  make(new THREE.CylinderGeometry(.16,.2,.42,10),glow,0,.22,0);
+  make(new THREE.CylinderGeometry(.09,.09,.13,8),metal,0,.49,0);
+  make(new THREE.SphereGeometry(.12,10,8),glow,0,.23,.02);
+ }else if(item.type==='tool'){
+  make(new THREE.BoxGeometry(.28,.48,.22),wood,0,.3,0);
+  make(new THREE.BoxGeometry(.36,.12,.26),metal,0,.58,0);
+ }
+}
 function inventoryWeight(items){return items.reduce((n,x)=>n+x.qty*x.weight,0);}
 function renderInventory(){
  const itemArt={starter_axe:['🪓','AXE'],starter_blade:['⚔️','BLADE'],pickaxe:['⛏️','PICK'],berry:['🫐','BERRY'],small_potion:['🧪','POTION'],wood:['🪵','WOOD'],stone:['🪨','STONE'],fiber:['🌿','FIBER']};
@@ -866,12 +904,12 @@ function useSelected(){
  }
  if(selectedInventory.kind==='backpack'){toast('এই Tool/Weapon ব্যবহার করতে Main Inventory-তে Transfer করো');return;}
  if(!['tool','weapon','armor'].includes(item.type)){toast('এই item সরাসরি ব্যবহারযোগ্য নয়');return;}
- equippedItem={id:item.id,name:item.name,type:item.type};renderInventory();toast(`${item.name} equipped`);
+ equippedItem={id:item.id,name:item.name,type:item.type};updateHeldEquipment();renderInventory();toast(`${item.name} equipped`);
 }
-function equipSelected(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}if(selectedInventory.kind!=='main'){toast('আগে Main Inventory-তে Transfer করো');return;}if(!['tool','weapon','armor'].includes(item.type)){toast('এই item equip করা যায় না');return;}equippedItem={id:item.id,name:item.name,type:item.type};renderInventory();toast(`${item.name} equipped`);}
+function equipSelected(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}if(selectedInventory.kind!=='main'){toast('আগে Main Inventory-তে Transfer করো');return;}if(!['tool','weapon','armor'].includes(item.type)){toast('এই item equip করা যায় না');return;}equippedItem={id:item.id,name:item.name,type:item.type};updateHeldEquipment();renderInventory();toast(`${item.name} equipped`);}
 function setQuickSlot(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}const slot=quickSlots.findIndex(q=>q&&q.id===item.id);const free=quickSlots.findIndex(q=>!q);const i=slot>=0?slot:free;if(i<0){toast('সব Quick Slot ভর্তি · আগে একটি slot খালি করো');return;}quickSlots[i]={id:item.id,name:item.name,kind:selectedInventory.kind};renderInventory();toast(`${item.name} · Quick Slot ${i+1}`);}
 function useQuickSlot(i){const q=quickSlots[i];if(!q){toast('এই Quick Slot খালি');return;}const arr=q.kind==='main'?mainInventory:backpack;const item=arr.find(x=>x.id===q.id);if(!item){quickSlots[i]=null;renderInventory();toast('Item পাওয়া যায়নি');return;}selectedInventory={id:item.id,kind:q.kind};useSelected();}
-function dropSelected(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}const arr=selectedInventory.kind==='main'?mainInventory:backpack;arr.splice(arr.findIndex(x=>x.id===item.id),1);for(let i=0;i<4;i++)if(quickSlots[i]?.id===item.id)quickSlots[i]=null;if(equippedItem?.id===item.id)equippedItem=null;selectedInventory=null;renderInventory();toast(`${item.name} dropped (prototype)`);}
+function dropSelected(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}const arr=selectedInventory.kind==='main'?mainInventory:backpack;arr.splice(arr.findIndex(x=>x.id===item.id),1);for(let i=0;i<4;i++)if(quickSlots[i]?.id===item.id)quickSlots[i]=null;if(equippedItem?.id===item.id){equippedItem=null;updateHeldEquipment();}selectedInventory=null;renderInventory();toast(`${item.name} dropped (prototype)`);}
 
 let playerLevel=1,playerXP=0,baseLevel=0,baseGroup=null,questStep=0,weatherMode='CLEAR',timeMode='DAY';
 let toastTimer=0;
