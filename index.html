@@ -738,7 +738,7 @@ function resetJoystick(){joyX=0;joyY=0;joyPointer=null;stickKnob.style.transform
 joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;try{joystick.setPointerCapture(e.pointerId);}catch(_){}updateJoystick(e);});
 joystick.addEventListener('pointermove',e=>{if(joyPointer===e.pointerId){e.preventDefault();updateJoystick(e);}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joystick.addEventListener(ev,e=>{if(joyPointer===e.pointerId)resetJoystick();}));
-document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(onGround){jumpV=8.8;fallStartY=player.position.y;fallTracking=true;onGround=false;}});
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(onGround){jumpV=8.8;fallStartY=player.position.y;fallTracking=true;onGround=false;playGameSound('jump');}});
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&onGround){jumpV=8.8;fallStartY=player.position.y;fallTracking=true;onGround=false;}});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let touchX=null,touchY=null,cameraPointerId=null;
@@ -1095,11 +1095,11 @@ function gatherResource(){
   if(questStep===0&&bag.wood>=3)questStep=1;updateSystemsUI();toast('গাছ পড়ে গেছে · +5 Wood');return;
  }
  if(target.kind==='rock'){
-  const hasPickaxe=mainInventory.some(x=>x.id==='pickaxe')||equippedItem?.id==='pickaxe';
-  if(!hasPickaxe){toast('বড় পাথর ভাঙতে আগে Pickaxe Craft করো');return;}
-  const rock=target.ref;rock.hits++;rock.group.scale.setScalar(Math.max(.45,1-rock.hits*.09));
+  const hasPickaxe=mainInventory.concat(backpack).some(x=>x.id==='pickaxe'||/pickaxe/i.test(x.name||''))||equippedItem?.id==='pickaxe'||/pickaxe/i.test(equippedItem?.name||'');
+  if(!hasPickaxe){toast('Pickaxe হাতে নাও বা Inventory-তে রাখো, তারপর MINE চাপো');return;}
+  const rock=target.ref;rock.hits++;rock.group.scale.setScalar(Math.max(.45,1-rock.hits*.09));rock.group.rotation.z=(rock.hits%2?1:-1)*.035;playGameSound(rock.hits>=5?'break':'mine');
   if(rock.hits<5){toast(`Pickaxe দিয়ে পাথর ভাঙো: ${rock.hits}/5`);return;}
-  rock.active=false;rock.group.visible=false;rock.obstacle.r=0;bag.stone+=5;addInventoryResource('stone','Stone',5);addXP(22);
+  rock.active=false;rock.group.visible=false;rock.obstacle.r=0;bag.stone+=5;addInventoryResource('stone','Stone',5);addXP(22);playGameSound('pickup');
   if(questStep===1&&bag.stone>=3)questStep=2;updateSystemsUI();toast('বড় পাথর ভেঙেছে · +5 Stone');return;
  }
  const n=target.ref;n.active=false;n.group.visible=false;const gained=n.type==='wood'?2:1;bag[n.type]+=gained;addInventoryResource(n.type,n.type[0].toUpperCase()+n.type.slice(1),gained);addXP(12);
@@ -1247,7 +1247,20 @@ function interactCreature(){
 }
 const gatherButton=document.getElementById('gatherBtn');
 gatherButton.style.display='none';
-gatherButton.addEventListener('click',gatherResource);
+let toolSwing=0,toolSwingSide=1,gameAudio=null;
+function playGameSound(kind='hit'){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!gameAudio)gameAudio=new AC();if(gameAudio.state==='suspended')gameAudio.resume();
+  const now=gameAudio.currentTime,osc=gameAudio.createOscillator(),gain=gameAudio.createGain();
+  const cfg=kind==='break'?[180,.22,'sawtooth']:kind==='mine'?[115,.12,'triangle']:kind==='jump'?[420,.09,'sine']:kind==='pickup'?[660,.12,'sine']:[260,.08,'triangle'];
+  osc.type=cfg[2];osc.frequency.setValueAtTime(cfg[0],now);osc.frequency.exponentialRampToValueAtTime(Math.max(45,cfg[0]*.48),now+cfg[1]);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.12,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+cfg[1]);
+  osc.connect(gain);gain.connect(gameAudio.destination);osc.start(now);osc.stop(now+cfg[1]+.02);
+ }catch(_){ }
+}
+function triggerToolSwing(){toolSwing=1;toolSwingSide*=-1;playGameSound('hit');}
+gatherButton.addEventListener('click',()=>{triggerToolSwing();gatherResource();});
 let gatherPromptClock=0;
 function updateGatherPrompt(dt){
  gatherPromptClock+=dt;if(gatherPromptClock<.16)return;gatherPromptClock=0;
@@ -1258,17 +1271,14 @@ function updateGatherPrompt(dt){
   if(d<bestTree){bestTree=d;nearestTree=t;}
  }
  const node=nearestResource();
- if(nearestTree){
-  gatherButton.style.display='block';
-  gatherButton.textContent=nearestTree.isCactus?'🪓 CHOP CACTUS':'🪓 CHOP TREE';
-  gatherButton.style.background='#8a642b';
- }else if(node){
-  gatherButton.style.display='block';
-  gatherButton.textContent='✦ GATHER RESOURCE';
-  gatherButton.style.background='#356b42';
- }else{
-  gatherButton.style.display='none';
- }
+ let nearestRock=null,bestRock=6.8;
+ for(const r of harvestableRocks){if(!r.active)continue;const d=Math.hypot(player.position.x-r.x,player.position.z-r.z);if(d<bestRock){bestRock=d;nearestRock=r;}}
+ if(nearestTree&&bestTree<=Math.min(bestRock,node?Math.hypot(player.position.x-node.x,player.position.z-node.z):Infinity)){
+  gatherButton.style.display='block';gatherButton.textContent=nearestTree.isCactus?'🪓 CHOP CACTUS':'🪓 CHOP TREE';gatherButton.style.background='#8a642b';
+ }else if(nearestRock&&bestRock<=(node?Math.hypot(player.position.x-node.x,player.position.z-node.z):Infinity)){
+  gatherButton.style.display='block';gatherButton.textContent='⛏️ MINE STONE';gatherButton.style.background='#526b87';
+ }else if(node){gatherButton.style.display='block';gatherButton.textContent=node.type==='stone'?'⛏️ GATHER STONE':'✦ GATHER RESOURCE';gatherButton.style.background='#356b42';}
+ else{gatherButton.style.display='none';}
 }
 document.getElementById('buildBtn').addEventListener('click',buildBase);
 document.getElementById('craftBtn').addEventListener('click',openCrafting);
@@ -1379,6 +1389,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  playerBody.rotation.z=slopeLeanZ;playerBody.rotation.x=slopeLeanX;
  playerBody.position.y=moving&&onGround?Math.sin(clock.elapsedTime*10)*.045:0;
  if(!inWater&&playerLegs.length===2){const stride=moving&&onGround?Math.sin(clock.elapsedTime*10)*.42:0;playerLegs[0].rotation.x=stride;playerLegs[1].rotation.x=-stride;for(const a of playerArms){a.arm.rotation.x=-stride*.75;a.hand.position.y=1.06+Math.sin(clock.elapsedTime*10+(a.side>0?Math.PI:0))*(moving&&onGround?.035:0);}}
+ if(toolSwing>0){toolSwing=Math.max(0,toolSwing-dt*4.8);const swing=Math.sin((1-toolSwing)*Math.PI)*toolSwingSide;const arm=playerArms[playerArms.length-1];if(arm){arm.arm.rotation.x=-1.15*swing;arm.arm.rotation.z=-.55*Math.abs(swing);}heldItemGroup.rotation.x=-.95*swing;heldItemGroup.rotation.z=.35*Math.abs(swing);}else{heldItemGroup.rotation.x+=(0-heldItemGroup.rotation.x)*(1-Math.exp(-15*dt));heldItemGroup.rotation.z+=(0-heldItemGroup.rotation.z)*(1-Math.exp(-15*dt));}
  ocean.position.y=.03+Math.sin(clock.elapsedTime*1.8)*.018;eruptionGlow.scale.y=.82+Math.sin(clock.elapsedTime*3.2)*.22;lavaCore.material.color.setHSL(.075+Math.sin(clock.elapsedTime*2)*.012,1,.55);
  if(Math.hypot(player.position.x+72,player.position.z+18)<5.2){volcanoDamageClock+=dt;if(volcanoDamageClock>.7){volcanoDamageClock=0;playerHP=Math.max(0,playerHP-8);updateCombatHud('লাভার তাপে ক্ষতি হচ্ছে!');if(playerHP<=0)handlePlayerDeath();}}else volcanoDamageClock=0;
  // Pet follows from behind-right, keeping a separate body/head and avoiding obstacles too.
