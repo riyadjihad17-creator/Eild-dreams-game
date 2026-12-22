@@ -449,8 +449,10 @@ if(!window.THREE){
  const notice=document.createElement('div');
  notice.style.cssText='position:fixed;inset:12px;z-index:10050;display:grid;place-items:center;text-align:center;padding:24px;border:1px solid #e8b76b;border-radius:18px;background:#102b38f5;color:white;font:16px system-ui;box-sizing:border-box;';
  notice.innerHTML='<div><h2>3D লাইব্রেরি লোড হয়নি</h2><p>Three.js CDN থেকে আসেনি। Share ও Menu কাজ করবে, কিন্তু 3D World চালু করতে লাইব্রেরি সংযোগ ঠিক করতে হবে। ইন্টারনেট চালু রেখে Chrome-এ আবার চেষ্টা করো।</p><button onclick="location.reload()" style="padding:12px 18px;border-radius:10px">আবার চেষ্টা</button></div>';
- document.body.appendChild(notice); return;
+ document.body.appendChild(notice); window.WD_ENGINE_STAGE='THREE_MISSING'; return;
 }
+window.WD_ENGINE_STAGE='THREE_READY';
+try {
 document.getElementById('landscapeBtn').addEventListener('click',async()=>{
  const notice=document.getElementById('rotateNotice');
  try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){}
@@ -474,12 +476,14 @@ try {
  document.body.appendChild(notice); return;
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false;
+window.WD_ENGINE_STAGE='RENDERER_READY';
 renderer.domElement.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:1;';
 document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff3ff,0x536044,2));
 const sun=new THREE.DirectionalLight(0xfff1d6,2.2); sun.position.set(-25,45,20); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshBasicMaterial({color:c});
 const groundMat=new THREE.MeshBasicMaterial({color:0x557b3e,side:THREE.DoubleSide}), roadMat=mat(0x9a8b70), rockMat=mat(0x777b7b), barkMat=mat(0x65452b), leafMat=mat(0x285b35), skinMat=mat(0xd6a477), shirtMat=mat(0x315b9a), pantsMat=mat(0x28313d), catMat=mat(0xc9a36b);
+window.WD_ENGINE_STAGE='WORLD_BUILDING';
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),groundMat); ground.rotation.x=-Math.PI/2; ground.position.y=-1.0; ground.receiveShadow=true; scene.add(ground);
 
 // Rolling green mountain hills with a walkable, continuous height field.
@@ -590,6 +594,7 @@ function addSign(x,z,label){const y=hillHeight(x,z),g=new THREE.Group();g.positi
 addSign(0,0,'Forest');addSign(67,-32,'Snow');addSign(70,30,'Desert');addSign(-70,-22,'Volcano');addSign(-72,40,'Island');
 
 // Player: separate head, torso and legs.
+window.WD_ENGINE_STAGE='TERRAIN_READY';
 const player=new THREE.Group();scene.add(player);
 const playerBody=new THREE.Group();player.add(playerBody);
 const playerLegs=[];
@@ -600,6 +605,7 @@ for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,
 player.position.set(0,hillHeight(0,12),12);
 
 // Cat pet, offset beside player; independent body/head with clear spacing.
+window.WD_ENGINE_STAGE='PLAYER_READY';
 const cat=new THREE.Group();scene.add(cat);
 const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),catMat);body.scale.set(.58,.38,.88);body.position.y=.48;cat.add(body);
 const catHead=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),catMat);catHead.position.set(0,.92,.55);cat.add(catHead);
@@ -1036,6 +1042,7 @@ function updateWeatherAndTime(dt){
 const clock=new THREE.Clock();
 let lastWorldCull=0;
 const WORLD_VIEW_RADIUS=72;
+window.WD_ENGINE_STAGE='LOOP_READY';
 function loop(){
  try{
 const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffects(dt);
@@ -1244,6 +1251,23 @@ window.WD_START_SELECTED_WORLD=(id)=>{
 if(window.WD_PENDING_SPAWN)window.WD_START_SELECTED_WORLD(window.WD_PENDING_SPAWN);
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+window.WD_ENGINE_STAGE='ENGINE_READY';
+} catch(err) {
+ window.WD_ENGINE_STAGE='ENGINE_CRASH';
+ console.error('WILD DREAMS engine initialization failed:',err);
+ const message=String(err&&err.stack||err&&err.message||err);
+ const box=document.createElement('div');
+ box.id='wdEngineInitError';
+ box.style.cssText='position:fixed;inset:12px;z-index:10060;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:#102b38f5;color:#fff;border:2px solid #e8a34a;border-radius:16px;font:15px system-ui;text-align:center;overflow:auto;';
+ const card=document.createElement('div');
+ const title=document.createElement('h2');title.textContent='WILD DREAMS · ENGINE ERROR';
+ const stage=document.createElement('p');stage.textContent='শেষ সফল ধাপ: '+(window.WD_ENGINE_STAGE||'UNKNOWN');
+ const detail=document.createElement('pre');detail.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font-size:12px;color:#ffe0a8;max-width:82vw';detail.textContent=message.slice(0,1400);
+ const tip=document.createElement('p');tip.textContent='এই error-এর স্ক্রিনশট পাঠাও।';
+ card.append(title,stage,detail,tip);box.appendChild(card);document.body.appendChild(box);
+ const choice=document.getElementById('wdSpawnChoice');if(choice)choice.textContent='3D ENGINE ERROR';
+ const status=document.getElementById('status');if(status)status.textContent='ENGINE ERROR';
+}
 })();
 </script>
 </body></html>
