@@ -105,7 +105,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;fon
 
 #wdShare{display:flex;align-items:center;justify-content:center;gap:9px;margin:12px auto 0;width:min(300px,80%);border:1px solid #b8d3c2aa;border-radius:14px;padding:13px 20px;color:#e7f2e9;background:#ffffff12;font-size:14px;font-weight:800;letter-spacing:1px}
 #wdShare:active{transform:scale(.98);background:#ffffff24}
-#wdShareToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10020;display:none;max-width:85vw;padding:11px 16px;border:1px solid #ffffff55;border-radius:12px;background:#102b35f5;color:#f1f7f1;font:600 13px system-ui;text-align:center;box-shadow:0 8px 28px #0008}
+#wdShareToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10020;display:none;max-width:85vw;padding:11px 16px;border:1px solid #ffffff55;border-radius:12px;background:#102b35f5;color:#f1f7f1;font:600 13px system-ui;text-align:center;}
+#gameShareBtn{position:fixed;top:12px;right:14px;z-index:9990;display:flex;align-items:center;gap:8px;border:1px solid #d7e8dc88;border-radius:13px;padding:10px 14px;background:linear-gradient(135deg,#173c36ee,#102831ee);color:#f5fff7;font:800 12px system-ui;letter-spacing:.5px;box-shadow:0 5px 18px #0004;}
+#gameShareBtn:active{transform:scale(.97)}
+body.wd-menu #gameShareBtn{display:none;}box-shadow:0 8px 28px #0008}
 .wdFoot{font-size:11px;color:#91aaa5;margin-top:22px;letter-spacing:.6px}
 body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.wd-menu #look,body.wd-menu #systems,body.wd-menu #creaturePanel,body.wd-menu #combatHud,body.wd-menu #progressHud,body.wd-menu #attack,body.wd-menu #command{visibility:hidden}
 </style>
@@ -127,6 +130,7 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
  <div class="wdFoot">A NEW WORLD IS WAITING</div>
 </div></div>
 <div id="wdShareToast" role="status" aria-live="polite"></div>
+ <button id="gameShareBtn" type="button" aria-label="Share WILD DREAMS with friends">↗ &nbsp; SHARE</button>
 <div class="wdOverlay" id="wdMapOverlay" role="dialog" aria-modal="true" aria-label="World map preview">
  <div class="wdOverlayCard">
   <h2 class="wdOverlayTitle">WORLD MAP</h2>
@@ -957,33 +961,34 @@ const wdLoadTrack=document.getElementById('wdLoadTrack');
 const wdStart=document.getElementById('wdStart');
 const wdShare=document.getElementById('wdShare');
 const wdShareToast=document.getElementById('wdShareToast');
-if(wdShare){
- wdShare.addEventListener('click',async()=>{
-  const shareUrl='https://riyadjihad17-creator.github.io/Eild-dreams-game/';
-  const shareData={title:'WILD DREAMS',text:'Try my WILD DREAMS game and tell me what works or what bugs you find!',url:shareUrl};
-  try{
-   if(navigator.share){await navigator.share(shareData);}
-   else if(navigator.clipboard&&navigator.clipboard.writeText){
-    await navigator.clipboard.writeText(shareUrl);
-    wdShareToast.textContent='Game link copied! Send it to your friends.';
-    wdShareToast.style.display='block';
-    setTimeout(()=>{wdShareToast.style.display='none';},3500);
-   }else{
-    const field=document.createElement('textarea');field.value=shareUrl;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();
-    const copied=document.execCommand('copy');field.remove();
-    wdShareToast.textContent=copied?'Game link copied! Send it to your friends.':'Copy this link: '+shareUrl;
-    wdShareToast.style.display='block';
-    setTimeout(()=>{wdShareToast.style.display='none';},5000);
-   }
-  }catch(err){
-   if(err&&err.name!=='AbortError'){
-    wdShareToast.textContent='Share unavailable. Copy the game link from the address bar.';
-    wdShareToast.style.display='block';
-    setTimeout(()=>{wdShareToast.style.display='none';},4000);
-   }
+const gameShareBtn=document.getElementById('gameShareBtn');
+async function shareWildDreams(){
+ const shareUrl='https://riyadjihad17-creator.github.io/Eild-dreams-game/';
+ const shareData={title:'WILD DREAMS',text:'Try my WILD DREAMS game and tell me what works or what bugs you find!',url:shareUrl};
+ try{
+  if(navigator.share){await navigator.share(shareData);}
+  else if(navigator.clipboard&&navigator.clipboard.writeText){
+   await navigator.clipboard.writeText(shareUrl);
+   wdShareToast.textContent='Game link copied! Send it to your friends.';
+   wdShareToast.style.display='block';
+   setTimeout(()=>{wdShareToast.style.display='none';},3500);
+  }else{
+   const field=document.createElement('textarea');field.value=shareUrl;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();
+   const copied=document.execCommand('copy');field.remove();
+   wdShareToast.textContent=copied?'Game link copied! Send it to your friends.':'Copy this link: '+shareUrl;
+   wdShareToast.style.display='block';
+   setTimeout(()=>{wdShareToast.style.display='none';},5000);
   }
- });
+ }catch(err){
+  if(err&&err.name!=='AbortError'){
+   wdShareToast.textContent='Share unavailable. Copy the game link from the address bar.';
+   wdShareToast.style.display='block';
+   setTimeout(()=>{wdShareToast.style.display='none';},4000);
+  }
+ }
 }
+if(wdShare)wdShare.addEventListener('click',shareWildDreams);
+if(gameShareBtn)gameShareBtn.addEventListener('click',shareWildDreams);
 const wdMapButton=document.getElementById('wdWorldMap');
 const wdSettingsButton=document.getElementById('wdSettings');
 const wdMapOverlay=document.getElementById('wdMapOverlay');
