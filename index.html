@@ -166,6 +166,14 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
 #wdSpawnGrid .island .wdScene:after{background:linear-gradient(180deg,#37b9c7aa,#07506e);clip-path:polygon(0 20%,100% 0,100% 100%,0 100%);height:32%}
 @media(max-width:480px){#wdSpawnGrid{gap:7px;padding:8px}#wdSpawnGrid .wdScene{height:65px;min-height:65px}#wdSpawnGrid .wdSceneArt{font-size:30px}#wdSpawnGrid .wdSceneAccent{font-size:16px}#wdSpawnGrid .wdSceneLabel{font-size:8px;letter-spacing:.8px}}
 
+
+/* Responsive, tactile spawn selection feedback */
+#wdSpawnGrid .wdMapRegion{transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,border-color .16s ease;transform-origin:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#wdSpawnGrid .wdMapRegion:active{transform:translateY(3px) scale(.965);filter:brightness(1.28)}
+#wdSpawnGrid .wdMapRegion.selected{transform:translateY(-5px) scale(1.045);border:2px solid #f2f4bd;box-shadow:0 12px 26px #000a,0 0 0 3px #e7efb255,0 0 22px #d7e8a855;filter:brightness(1.18)}
+#wdSpawnGrid .wdMapRegion.selected:after{content:"✓";position:absolute;right:8px;top:8px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#eff3bd;color:#19352d;font-weight:1000;box-shadow:0 2px 8px #0008}
+#wdConfirmSpawn:disabled{opacity:.75;filter:saturate(.75)}
+@media(prefers-reduced-motion:reduce){#wdSpawnGrid .wdMapRegion{transition:none}}
 </style>
 </head>
 <body class="wd-menu">
@@ -174,8 +182,8 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
  <div class="wdLogo">WILD<br>DREAMS</div>
  <div class="wdSub">EXPLORE · SURVIVE · DISCOVER</div>
  <div class="wdDivider"></div>
- <div id="wdLoadText">LOADING GAME WORLD…</div>
- <div class="wdLoadTrack" id="wdLoadTrack"><div class="wdLoadFill"></div></div>
+ <div id="wdLoadText">READY TO EXPLORE · PRESS START GAME</div>
+ <div class="wdLoadTrack" id="wdLoadTrack" style="display:none"><div class="wdLoadFill"></div></div>
  <button id="wdStart" type="button" style="display:block;visibility:visible;opacity:1">START GAME&nbsp; ▶</button>
  <div id="wdMenuActions">
   <button class="wdMenuBtn" id="wdWorldMap" type="button">⌖ &nbsp; WORLD MAP</button>
@@ -1104,7 +1112,7 @@ if(wdQualityButton)wdQualityButton.addEventListener('click',()=>{
  renderer.setSize(innerWidth,innerHeight);
 });
 if(wdIntro&&wdStart){
- wdLoadText.textContent='WORLD MAP READY · CHOOSE WHERE TO BEGIN';
+ wdLoadText.textContent='READY TO EXPLORE · PRESS START GAME';
  wdLoadTrack.style.display='none';
  wdStart.style.display='block';
  wdStart.disabled=false;
@@ -1156,11 +1164,16 @@ if(wdIntro&&wdStart){
   camera.lookAt(target);
   camera.updateProjectionMatrix();
   renderer.render(scene,camera);
+  // Brief, explicit completion state after the selected spawn is applied.
+  confirmSpawn.textContent='WORLD GENERATED ✓';
+  if(spawnChoice)spawnChoice.textContent='✓ WORLD GENERATED · '+chosen.label;
   requestAnimationFrame(()=>{
    requestAnimationFrame(()=>{
     if(mapOverlay)mapOverlay.style.display='none';
     wdIntro.style.display='none';
     document.body.classList.remove('wd-menu');
+    if(wdLoadText)wdLoadText.textContent='WORLD GENERATED · '+chosen.label;
+    if(wdLoadTrack)wdLoadTrack.style.display='none';
     confirmSpawn.disabled=false;
     confirmSpawn.textContent='CONFIRM LOCATION · GENERATE WORLD';
     requestAnimationFrame(loop);
