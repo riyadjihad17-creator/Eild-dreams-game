@@ -1030,31 +1030,39 @@ function openCrafting(){
  const subtitle=document.getElementById('craftSubtitle');
  if(!overlay||!grid){toast('Crafting panel পাওয়া যায়নি');return;}
  const recipes=[
-  {id:'pickaxe',name:'Stone Pickaxe',icon:'⛏️',type:'tool',cost:{wood:2,stone:3},weight:3},
-  {id:'field_kit',name:'Field Kit',icon:'🎒',type:'tool',cost:{wood:3,fiber:2},weight:2},
-  {id:'small_potion',name:'Small Potion',icon:'🧪',type:'potion',cost:{fiber:2},weight:1}
+  {id:'pickaxe',name:'Stone Pickaxe',icon:'⛏️',type:'tool',cost:{wood:2,stone:3},weight:3,desc:'পাথর ও খনিজ সংগ্রহের Tool'},
+  {id:'field_kit',name:'Field Kit',icon:'🎒',type:'tool',cost:{wood:3,fiber:2},weight:2,desc:'ভ্রমণের প্রয়োজনীয় সরঞ্জাম'},
+  {id:'small_potion',name:'Small Potion',icon:'🧪',type:'potion',cost:{fiber:2},weight:1,desc:'ব্যবহার করলে HP বাড়ে'},
+  {id:'campfire',name:'Campfire',icon:'🔥',type:'building',cost:{wood:4,stone:3},weight:4,desc:'রাতের ক্যাম্পের জন্য'},
+  {id:'wooden_crate',name:'Storage Crate',icon:'📦',type:'building',cost:{wood:6},weight:5,desc:'সামগ্রী রাখার বাক্স'}
  ];
  const resourceCount=id=>backpack.find(x=>x.id===id)?.qty||0;
  grid.innerHTML='';
- subtitle.textContent='Backpack-এর উপকরণ খরচ করে Recipe তৈরি করো।';
+ subtitle.textContent='Recipe নির্বাচন করো। উপকরণ Backpack থেকে কাটা হবে; Craft করার আগে জায়গা যাচাই হবে।';
  recipes.forEach(recipe=>{
   const have={wood:resourceCount('wood'),stone:resourceCount('stone'),fiber:resourceCount('fiber')};
   const ready=Object.entries(recipe.cost).every(([k,v])=>have[k]>=v);
+  const target=recipe.type==='potion'?backpack:mainInventory;
+  const existing=target.find(x=>x.id===recipe.id);
+  const hasRoom=!!existing||target.length<24;
   const btn=document.createElement('button');btn.className='recipe';btn.type='button';
   const costs=Object.entries(recipe.cost).map(([k,v])=>k.toUpperCase()+' '+v+' (তোমার '+have[k]+')').join(' · ');
   const icon=document.createElement('span');icon.className='rIcon';icon.textContent=recipe.icon;
   const info=document.createElement('span');const name=document.createElement('b');name.textContent=recipe.name;
-  const small=document.createElement('small');small.textContent=costs+(ready?' · READY':' · উপকরণ কম');
-  info.append(name,small);btn.append(icon,info);btn.disabled=!ready;btn.style.opacity=ready?'1':'.55';
+  const small=document.createElement('small');small.textContent=recipe.desc+' · '+costs+(ready?(hasRoom?' · READY':' · Inventory Full'):' · উপকরণ কম');
+  info.append(name,small);btn.append(icon,info);btn.disabled=!ready||!hasRoom;btn.style.opacity=ready&&hasRoom?'1':'.55';
   btn.addEventListener('click',()=>{
+   const currentTarget=recipe.type==='potion'?backpack:mainInventory;
+   const current= currentTarget.find(x=>x.id===recipe.id);
+   if(currentTarget.length>=24&&!current){toast('Inventory full · আগে জায়গা খালি করো');return;}
    if(!Object.entries(recipe.cost).every(([k,v])=>resourceCount(k)>=v)){toast('উপকরণ যথেষ্ট নেই');openCrafting();return;}
-   for(const [k,v] of Object.entries(recipe.cost)){const item=backpack.find(x=>x.id===k);item.qty-=v;bag[k]-=v;if(item.qty<=0)backpack.splice(backpack.indexOf(item),1);}
-   const target=recipe.type==='potion'?backpack:mainInventory;
-   const existing=target.find(x=>x.id===recipe.id);
-   if(existing)existing.qty++;else if(target.length<24)target.push({id:recipe.id,name:recipe.name,type:recipe.type,qty:1,weight:recipe.weight});
-   else{toast('Inventory full · জায়গা খালি করো');return;}
-   bag.crafted++;updateSystemsUI();renderInventory();toast(recipe.name+' crafted!');
-   openCrafting();
+   for(const [k,v] of Object.entries(recipe.cost)){
+    const item=backpack.find(x=>x.id===k);item.qty-=v;bag[k]=Math.max(0,(bag[k]||0)-v);
+    if(item.qty<=0)backpack.splice(backpack.indexOf(item),1);
+   }
+   if(current)current.qty++;
+   else currentTarget.push({id:recipe.id,name:recipe.name,type:recipe.type,qty:1,weight:recipe.weight});
+   bag.crafted++;updateSystemsUI();renderInventory();toast(recipe.name+' crafted!');openCrafting();
   });
   grid.appendChild(btn);
  });
@@ -1201,7 +1209,10 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  const slopeStep=.45;
  const slopeX=(hillHeight(player.position.x+slopeStep,player.position.z)-hillHeight(player.position.x-slopeStep,player.position.z))/(2*slopeStep);
  const slopeZ=(hillHeight(player.position.x,player.position.z+slopeStep)-hillHeight(player.position.x,player.position.z-slopeStep))/(2*slopeStep);
- playerBody.rotation.z=Math.atan(-slopeX)*.42;playerBody.rotation.x=Math.atan(slopeZ)*.42;
+ /* Keep the avatar mostly upright on steep slopes; subtle lean only. */
+ const slopeLeanZ=Math.max(-.16,Math.min(.16,Math.atan(-slopeX)*.14));
+ const slopeLeanX=Math.max(-.16,Math.min(.16,Math.atan(slopeZ)*.14));
+ playerBody.rotation.z=slopeLeanZ;playerBody.rotation.x=slopeLeanX;
  playerBody.position.y=moving&&onGround?Math.sin(clock.elapsedTime*10)*.045:0;
  if(playerLegs.length===2){const stride=moving&&onGround?Math.sin(clock.elapsedTime*10)*.42:0;playerLegs[0].rotation.x=stride;playerLegs[1].rotation.x=-stride;for(const a of playerArms){a.arm.rotation.x=-stride*.75;a.hand.position.y=1.06+Math.sin(clock.elapsedTime*10+(a.side>0?Math.PI:0))*(moving&&onGround?.035:0);}}
  // Pet follows from behind-right, keeping a separate body/head and avoiding obstacles too.
