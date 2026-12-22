@@ -346,10 +346,18 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
      requested=false;
      confirm.disabled=false;
      confirm.textContent='RETRY START GAME';
-     if(choice)choice.textContent='3D ENGINE READY হয়নি। পেজটি পুরো লোড হয়েছে কি না দেখো; আবার চেষ্টা করো।';
+     const stage=window.WD_ENGINE_STAGE||'STAGE NOT REPORTED';
+     const three=window.THREE?'Three.js loaded':'Three.js NOT loaded';
+     let webgl='WebGL check unavailable';
+     try{const c=document.createElement('canvas');webgl=(c.getContext('webgl')||c.getContext('experimental-webgl'))?'WebGL supported':'WebGL NOT supported';}catch(e){webgl='WebGL check error: '+(e.message||e);}
+     const detail='ENGINE START DIAGNOSTIC\\nLast stage: '+stage+'\\n'+three+'\\n'+webgl+'\\nStart function: '+(typeof window.WD_START_SELECTED_WORLD);
+     if(choice)choice.textContent='ENGINE NOT READY · '+stage;
      const status=document.getElementById('status');
-     if(status)status.textContent='START FAILED · 3D ENGINE DID NOT INITIALIZE';
-     console.error('WILD DREAMS: start function was not registered within 12 seconds.');
+     if(status)status.textContent=detail;
+     let panel=document.getElementById('wdStartDiagnostic');
+     if(!panel){panel=document.createElement('pre');panel.id='wdStartDiagnostic';panel.style.cssText='position:fixed;left:10px;right:10px;bottom:12px;z-index:10080;max-height:38vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border:2px solid #e8a34a;border-radius:12px;background:#071b24f5;color:#ffe0a8;font:12px/1.5 monospace;';document.body.appendChild(panel);}
+     panel.textContent=detail+'\\n\\nএই লেখাসহ স্ক্রিনশট পাঠাও।';
+     console.error('WILD DREAMS start timeout:',detail);
     }
    },250);
   }
