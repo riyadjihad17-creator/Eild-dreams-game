@@ -675,7 +675,7 @@ for(const [x,z,s] of [[-28,-34,1],[34,-28,1.2],[64,45,.9],[-84,8,1.1]])addCrysta
 for(const [x,z,s] of [[-36,42,1],[43,-44,1.1],[82,48,.85]])addRuin(x,z,s);
 for(const [x,z,s] of [[-48,-35,1.15],[48,-70,1],[-88,28,.95]])addCaveMouth(x,z,s);
 // Simple region signposts help identify the currently explored biome.
-function addSign(x,z,label){const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,1.8,6),barkMat);post.position.y=.9;g.add(post);const board=new THREE.Mesh(new THREE.BoxGeometry(2.6,.65,.14),mat(0x59452e));board.position.y=1.65;g.add(board);scene.add(g);}
+function addSign(x,z,label){const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,1.8,6),barkMat);post.position.y=.9;post.castShadow=true;g.add(post);const board=new THREE.Mesh(new THREE.BoxGeometry(2.6,.65,.14),mat(0x59452e));board.position.y=1.65;board.castShadow=true;g.add(board);scene.add(g);obstacles.push({x,z,r:1.42,kind:'signpost',group:g});}
 addSign(0,0,'Forest');addSign(67,-32,'Snow');addSign(70,30,'Desert');addSign(-70,-22,'Volcano');addSign(-72,40,'Island');
 
 // Player: separate head, torso and legs.
@@ -840,10 +840,11 @@ scene.add(guardian);
 guardian.userData={hp:100,maxHp:100,alive:true,attackClock:0,flash:0,respawnAt:0};
 let guardianWalkPhase=0,catWalkPhase=0,catPrevX=cat.position.x,catPrevZ=cat.position.z;
 
-let playerHP=100,hunger=100,hungerClock=0,hungerDamageClock=0,attackCooldown=0,petCommand=false,combatTime=0;
+let playerHP=100,hunger=100,hungerClock=0,hungerDamageClock=0,attackCooldown=0,petCommand=true,combatTime=0,petAttackAnim=0;
 function updateHungerHud(){const t=document.getElementById('hungerText'),b=document.getElementById('hungerBar');if(t)t.textContent=Math.ceil(hunger);if(b){b.style.width=hunger+'%';b.style.background=hunger<25?'#d95b45':hunger<50?'#dba34d':'#e6bd58';}}
 const attackButton=document.getElementById('attack');
 const commandButton=document.getElementById('command');
+commandButton.textContent='PET: ON';
 function updateCombatHud(message){
  document.getElementById('playerHp').textContent=Math.max(0,Math.ceil(playerHP));
  document.getElementById('playerHpBar').style.width=Math.max(0,playerHP)+'%';
@@ -1479,6 +1480,8 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
   body.position.y+=(.48-body.position.y)*(1-Math.exp(-8*dt));
   tail.rotation.z=Math.sin(clock.elapsedTime*2.1)*.08;
  }
+ if(petAttackAnim>0){petAttackAnim=Math.max(0,petAttackAnim-dt);const swing=Math.sin((petAttackAnim/.32)*Math.PI);catLegs[0].mesh.rotation.x=-.95*swing;catLegs[1].mesh.rotation.x=-.95*swing;catHead.rotation.x=.28*swing;}
+ else catHead.rotation.x*=Math.exp(-9*dt);
  // Light autonomous wandering. Creatures stay near their native biome and use the same obstacle-avoidance steering.
  // Combat cooldown, companion assist and gentle guardian practice AI.
  attackCooldown=Math.max(0,attackCooldown-dt);
@@ -1519,7 +1522,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
    }else{
     combatTime+=dt;
     if(combatTime>1.35){
-     combatTime=0;
+     combatTime=0;petAttackAnim=.32;
      guardian.userData.hp=Math.max(0,guardian.userData.hp-9);
      guardian.userData.flash=.12;
      updateCombatHud(guardian.userData.hp===0?'Companion assist · Guardian defeated':'Companion is assisting!');
