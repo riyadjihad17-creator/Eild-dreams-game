@@ -159,7 +159,7 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
 <div class="rotateFoot">ফোনের Auto-rotate চালু রাখো</div>
 </div></div>
 
-<div id="hud"><b>WILD DREAMS</b> · Prototype Build 100% · Analog Joystick + Camera Relative Controls<br><span id="status">Explore · Build · Progress</span></div>
+<div id="hud"><b>WILD DREAMS</b> · STAGE 1 CORE GAMEPLAY · Mobile Controls<br><span id="status">Explore · Build · Progress</span></div>
 <div id="help">বাম জয়স্টিক দিয়ে চলাফেরা · ডান পাশে সোয়াইপ করে ক্যামেরা ঘোরাও · নিচ থেকে ওপর সোয়াইপে INVENTORY · কাছে গিয়ে CHOP / MINE চাপো<br>Forest · Snow · Desert · Volcano · Island</div>
 <div id="pad" role="application" aria-label="Movement joystick"><div id="stickKnob"></div></div>
 <button class="ctrl" id="jump">JUMP</button><div id="look">বাম জয়স্টিক: চলাফেরা · ডান পাশে টেনে ক্যামেরা ঘোরাও</div>
@@ -328,6 +328,7 @@ const roadPts=[];for(let z=45;z>=-48;z-=4)roadPts.push({x:Math.sin(z*.045)*5,z})
 
 // obstacles: tree trunks and stones share circular ground collision.
 const obstacles=[];
+const streamedWorldObjects=[];
 const harvestableTrees=[];
 const treeEffects=[];
 const droppedWood=[];
@@ -337,12 +338,15 @@ function addTree(x,z,s=1){
  const crown=new THREE.Mesh(new THREE.ConeGeometry(1.35*s,3.2*s,7),leafMat);crown.position.y=3.1*s;crown.castShadow=true;g.add(crown);
  const crown2=new THREE.Mesh(new THREE.ConeGeometry(1.05*s,2.5*s,7),mat(0x356d3c));crown2.position.y=4.1*s;g.add(crown2);scene.add(g);
  obstacles.push({x,z,r:.85*s,kind:'tree',group:g});
- harvestableTrees.push({x,z,s,group:g,hits:0,active:true,obstacle:obstacles[obstacles.length-1],falling:false,fallProgress:0,fallDir:Math.random()<.5?-1:1,wobble:0});
+ const treeRef={x,z,s,group:g,hits:0,active:true,obstacle:obstacles[obstacles.length-1],falling:false,fallProgress:0,fallDir:Math.random()<.5?-1:1,wobble:0};
+ harvestableTrees.push(treeRef);
+ streamedWorldObjects.push({x,z,group:g,active:()=>treeRef.active||treeRef.falling});
 }
 const harvestableRocks=[];
 function addRock(x,z,s=1){
  const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),rockMat);m.position.y=.65*s;m.scale.set(1.1*s,.75*s,.9*s);m.rotation.set(.2,.4,.1);m.castShadow=true;m.receiveShadow=true;g.add(m);scene.add(g);
- const obstacle={x,z,r:1.05*s};obstacles.push(obstacle);harvestableRocks.push({x,z,s,group:g,active:true,hits:0,obstacle});
+ const obstacle={x,z,r:1.05*s};obstacles.push(obstacle);const rockRef={x,z,s,group:g,active:true,hits:0,obstacle};harvestableRocks.push(rockRef);
+ streamedWorldObjects.push({x,z,group:g,active:()=>rockRef.active});
 }
 for(const [x,z,s] of [[4,7,1],[-5,15,1],[8,20,.95],[-10,-5,1.2],[-15,9,1],[-32,-12,1.3],[14,-12,1.1],[30,-4,1.3],[37,18,1],[-35,34,1.2],[12,31,1],[50,-20,1.2],[-5,-38,1]])addTree(x,z,s);
 for(const [x,z,s] of [[-3,7,.95],[10,12,1],[-5,-14,1.2],[8,-22,1.1],[26,5,1.4],[-28,4,1.3],[2,24,1],[42,30,1.2],[-44,-24,1.1],[18,43,1.4]])addRock(x,z,s);
@@ -378,10 +382,11 @@ addSign(0,0,'Forest');addSign(67,-32,'Snow');addSign(70,30,'Desert');addSign(-70
 // Player: separate head, torso and legs.
 const player=new THREE.Group();scene.add(player);
 const playerBody=new THREE.Group();player.add(playerBody);
+const playerLegs=[];
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),shirtMat);torso.position.y=1.35;torso.castShadow=true;playerBody.add(torso);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skinMat);head.position.y=2.15;head.castShadow=true;playerBody.add(head);
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8,0,Math.PI*2,0,Math.PI*.55),mat(0x30251d));hair.position.y=2.28;playerBody.add(hair);
-for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,3,6),pantsMat);leg.position.set(x,.48,0);playerBody.add(leg);}
+for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,3,6),pantsMat);leg.position.set(x,.48,0);playerBody.add(leg);playerLegs.push(leg);}
 player.position.set(0,hillHeight(0,12),12);
 
 // Cat pet, offset beside player; independent body/head with clear spacing.
@@ -819,8 +824,11 @@ function updateWeatherAndTime(dt){
 }
 
 const clock=new THREE.Clock();
+let lastWorldCull=0;
+const WORLD_VIEW_RADIUS=72;
 function loop(){
  requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffects(dt);
+ if(clock.elapsedTime-lastWorldCull>.25){lastWorldCull=clock.elapsedTime;const r2=WORLD_VIEW_RADIUS*WORLD_VIEW_RADIUS;for(const obj of streamedWorldObjects){const dx=obj.x-player.position.x,dz=obj.z-player.position.z;obj.group.visible=dx*dx+dz*dz<=r2&&obj.active();}}
  let f=Math.max(-1,Math.min(1,-joyY+(keys.forward||keys.w||keys.arrowup?1:0)-(keys.back||keys.s||keys.arrowdown?1:0)));
  let side=Math.max(-1,Math.min(1,joyX+(keys.right||keys.d||keys.arrowright?1:0)-(keys.left||keys.a||keys.arrowleft?1:0)));
  const hasInput=Math.hypot(f,side)>.08;
@@ -845,6 +853,12 @@ function loop(){
  const groundY=hillHeight(player.position.x,player.position.z);
  jumpV-=16*dt;player.position.y+=jumpV*dt;
  if(player.position.y<groundY){player.position.y=groundY;jumpV=0;onGround=true;}
+ const slopeStep=.45;
+ const slopeX=(hillHeight(player.position.x+slopeStep,player.position.z)-hillHeight(player.position.x-slopeStep,player.position.z))/(2*slopeStep);
+ const slopeZ=(hillHeight(player.position.x,player.position.z+slopeStep)-hillHeight(player.position.x,player.position.z-slopeStep))/(2*slopeStep);
+ playerBody.rotation.z=Math.atan(-slopeX)*.42;playerBody.rotation.x=Math.atan(slopeZ)*.42;
+ playerBody.position.y=moving&&onGround?Math.sin(clock.elapsedTime*10)*.045:0;
+ if(playerLegs.length===2){const stride=moving&&onGround?Math.sin(clock.elapsedTime*10)*.42:0;playerLegs[0].rotation.x=stride;playerLegs[1].rotation.x=-stride;}
  // Pet follows from behind-right, keeping a separate body/head and avoiding obstacles too.
  const desiredX=player.position.x+Math.sin(player.rotation.y+1.0)*2.1;
  const desiredZ=player.position.z+Math.cos(player.rotation.y+1.0)*2.1;
