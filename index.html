@@ -1187,8 +1187,8 @@ function buildBase(){
    part(new THREE.BoxGeometry(1.75,.16,.42),wood,x,1.48,4.25);
   }
   // pitched two-sided roof with visible eaves and ridge beam
-  part(new THREE.BoxGeometry(4.85,.24,9.25),roofMat,-2.12,4.05,0,-.48);
-  part(new THREE.BoxGeometry(4.85,.24,9.25),roofMat,2.12,4.05,0,.48);
+  part(new THREE.BoxGeometry(4.85,.24,9.25),roofMat,-2.12,4.05,0,.48);
+  part(new THREE.BoxGeometry(4.85,.24,9.25),roofMat,2.12,4.05,0,-.48);
   part(new THREE.BoxGeometry(.22,.3,9.45),roofEdge,0,5.18,0);
   for(const z of [-4.55,4.55]){part(new THREE.BoxGeometry(9.2,.18,.2),roofEdge,0,3.68,z);}
   // small porch, steps and warm entrance lamp
@@ -1443,7 +1443,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  }
  let groundY=walkHeight(player.position.x,player.position.z,.52);
  // House roof collision: land on the actual sloped roof panels instead of falling through them.
- if(baseGroup&&baseLevel>0){const hx=player.position.x-baseGroup.position.x,hz=player.position.z-baseGroup.position.z;if(Math.abs(hx)<4.55&&Math.abs(hz)<4.62){const roofY=baseGroup.position.y+(hx<0?4.05+Math.sin(-.48)*(hx+2.12):4.05+Math.sin(.48)*(hx-2.12))+.16;if(player.position.y>=roofY-.45)groundY=Math.max(groundY,roofY);}}
+ if(baseGroup&&baseLevel>0){const hx=player.position.x-baseGroup.position.x,hz=player.position.z-baseGroup.position.z;if(Math.abs(hx)<4.55&&Math.abs(hz)<4.62){const roofY=baseGroup.position.y+(hx<0?4.05+Math.sin(.48)*(hx+2.12):4.05+Math.sin(-.48)*(hx-2.12))+.16;if(player.position.y>=roofY-.45)groundY=Math.max(groundY,roofY);}}
  if(!inWater&&onGround&&player.position.y-groundY>.3&&!fallTracking){fallStartY=player.position.y;fallTracking=true;onGround=false;}
  if(inWater){jumpV=0;onGround=false;player.position.y+=(-.78+Math.sin(clock.elapsedTime*2.6)*.045-player.position.y)*(1-Math.exp(-5*dt));playerBody.rotation.x=-.12+Math.sin(clock.elapsedTime*2.6)*.025;swimPhase+=dt*7;playerLegs.forEach((leg,i)=>leg.rotation.x=Math.sin(swimPhase+(i?Math.PI:0))*.72);playerArms.forEach((a,i)=>{a.arm.rotation.x=Math.sin(swimPhase+(i?Math.PI:0)+Math.PI/2)*.62;a.hand.position.y=1.06+Math.sin(swimPhase+(i?Math.PI:0))*.08;});}
  else{jumpV-=16*dt;player.position.y+=jumpV*dt;if(player.position.y<groundY){const landedFrom=fallTracking?fallStartY-player.position.y:0;player.position.y=groundY;jumpV=0;onGround=true;if(fallTracking&&landedFrom>3){const fallDamage=Math.min(100,Math.round((landedFrom-2.5)*12));playerHP=Math.max(0,playerHP-fallDamage);updateCombatHud('উঁচু থেকে পড়ার ক্ষতি: -'+fallDamage+' HP');if(playerHP<=0)handlePlayerDeath();}fallTracking=false;}}
