@@ -500,7 +500,12 @@ const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc9dd); scene
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,260);
 let renderer;
 try {
- renderer=new THREE.WebGLRenderer({antialias:true});
+ const wdMemGB=Number(navigator.deviceMemory||0);
+ const wdCores=Number(navigator.hardwareConcurrency||0);
+ const wdLowEnd=(wdMemGB>0&&wdMemGB<=4)||(!wdMemGB&&wdCores>0&&wdCores<=8);
+ const wdHighEnd=wdMemGB>=8&&wdCores>=8;
+ window.WD_GRAPHICS_PROFILE=wdLowEnd?'BALANCED-A12':(wdHighEnd?'HIGH':'STANDARD');
+ renderer=new THREE.WebGLRenderer({antialias:!wdLowEnd,powerPreference:'low-power',preserveDrawingBuffer:false});
 } catch(err) {
  const intro=document.getElementById('wdIntro');if(intro)intro.style.display='none';
  const notice=document.createElement('div');
@@ -509,7 +514,10 @@ try {
  notice.querySelector('#webglReason').textContent=String(err&&err.message||err);
  document.body.appendChild(notice); return;
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1)); if(window.WD_RESIZE_RENDERER)window.WD_RESIZE_RENDERER();else renderer.setSize(innerWidth,innerHeight,false); renderer.shadowMap.enabled=false;
+const wdDpr=Number(window.devicePixelRatio||1);
+const wdPixelRatio=window.WD_GRAPHICS_PROFILE==='BALANCED-A12'?Math.min(wdDpr,.85):(window.WD_GRAPHICS_PROFILE==='HIGH'?Math.min(wdDpr,1.35):Math.min(wdDpr,1));
+renderer.setPixelRatio(wdPixelRatio); if(window.WD_RESIZE_RENDERER)window.WD_RESIZE_RENDERER();else renderer.setSize(innerWidth,innerHeight,false); renderer.shadowMap.enabled=false;
+window.WD_RENDER_SCALE=wdPixelRatio;
 window.WD_ENGINE_STAGE='RENDERER_READY';
 renderer.domElement.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:1;';
 document.body.appendChild(renderer.domElement);
@@ -880,6 +888,9 @@ function updateHeldEquipment(item=equippedItem){
   make(new THREE.SphereGeometry(.2,12,10),mat(0xb93645),0,.22,0);
   make(new THREE.SphereGeometry(.12,10,8),mat(0xe35b55),.12,.28,.04);
   make(new THREE.ConeGeometry(.09,.2,7),mat(0x4f9a50),0,.43,0,0,0,.2);
+ }else if(item.type==='armor'){
+  make(new THREE.BoxGeometry(.42,.48,.16),metal,0,.38,0);
+  make(new THREE.BoxGeometry(.58,.12,.18),glow,0,.62,0);
  }else if(item.type==='tool'){
   make(new THREE.BoxGeometry(.28,.48,.22),wood,0,.3,0);
   make(new THREE.BoxGeometry(.36,.12,.26),metal,0,.58,0);
@@ -921,6 +932,7 @@ function useSelected(){
 function equipSelected(){
  const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}
  if(!['tool','weapon','armor','food','potion'].includes(item.type)){toast('এই item হাতে নেওয়া যায় না');return;}
+ if(equippedItem?.id===item.id){equippedItem=null;updateHeldEquipment();renderInventory();toast(item.name+' unequipped');return;}
  equippedItem={id:item.id,name:item.name,type:item.type};updateHeldEquipment();renderInventory();toast(item.name+' হাতে নেওয়া হয়েছে');
 }
 function setQuickSlot(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}const slot=quickSlots.findIndex(q=>q&&q.id===item.id);const free=quickSlots.findIndex(q=>!q);const i=slot>=0?slot:free;if(i<0){toast('সব Quick Slot ভর্তি · আগে একটি slot খালি করো');return;}quickSlots[i]={id:item.id,name:item.name,kind:selectedInventory.kind};renderInventory();toast(`${item.name} · Quick Slot ${i+1}`);}
