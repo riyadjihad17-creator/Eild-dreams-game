@@ -109,7 +109,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;fon
 #gameShareBtn{position:fixed;top:12px;right:14px;z-index:9990;display:flex;align-items:center;gap:8px;border:1px solid #d7e8dc88;border-radius:13px;padding:10px 14px;background:linear-gradient(135deg,#173c36ee,#102831ee);color:#f5fff7;font:800 12px system-ui;letter-spacing:.5px;box-shadow:0 5px 18px #0004;}
 #gameShareBtn:active{transform:scale(.97)}
 #wdSharePanel{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:18px;background:#06131eef;font-family:system-ui,Arial}#wdShareCard{width:min(440px,94vw);padding:22px;border:1px solid #b9d3c477;border-radius:20px;background:linear-gradient(145deg,#173a3b,#0b1d28);color:#f3f8f4;box-shadow:0 20px 60px #000b}#wdShareCard h2{margin:0 0 8px;font-size:22px}#wdShareCard p{font-size:13px;color:#bfd1c8;line-height:1.5}#wdShareUrl{width:100%;box-sizing:border-box;padding:12px;border:1px solid #ffffff44;border-radius:10px;background:#071923;color:#eaf5ed;font-size:12px}.wdShareAction{width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff44;border-radius:11px;background:#d8e6c2;color:#142820;font-weight:900}.wdShareSecondary{background:#ffffff14;color:#f3f8f4}
-body.wd-menu #gameShareBtn{display:none;}box-shadow:0 8px 28px #0008}
+body.wd-menu #gameShareBtn{display:none;}
 .wdFoot{font-size:11px;color:#91aaa5;margin-top:22px;letter-spacing:.6px}
 body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.wd-menu #look,body.wd-menu #systems,body.wd-menu #creaturePanel,body.wd-menu #combatHud,body.wd-menu #progressHud,body.wd-menu #attack,body.wd-menu #command{visibility:hidden}
 </style>
@@ -156,6 +156,33 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
   <button class="wdClose" data-wd-close="wdSettingsOverlay">BACK TO MENU</button>
  </div>
 </div>
+<script>
+/* Keep menu and sharing usable even if the 3D library fails to load. */
+(()=>{
+ const $=id=>document.getElementById(id);
+ const panel=$('wdSharePanel'), status=$('wdShareStatus'), url='https://riyadjihad17-creator.github.io/Eild-dreams-game/';
+ const open=()=>{if(panel)panel.style.display='flex';};
+ const close=()=>{if(panel)panel.style.display='none';};
+ const copy=async()=>{
+  const field=$('wdShareUrl');
+  try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(url);else throw new Error('clipboard unavailable');if(status)status.textContent='লিংক কপি হয়েছে। বন্ধুদের Chat-এ Paste করো।';}
+  catch(e){if(field){field.value=url;field.focus();field.select();if(status)status.textContent='লিংকটি সিলেক্ট করা আছে—Copy করে বন্ধুদের পাঠাও।';}}
+ };
+ const share=async()=>{
+  if(navigator.share){try{await navigator.share({title:'WILD DREAMS',text:'WILD DREAMS গেমটি পরীক্ষা করো।',url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  open();
+ };
+ $('wdShare')?.addEventListener('click',open);
+ $('gameShareBtn')?.addEventListener('click',open);
+ $('wdCopyLink')?.addEventListener('click',copy);
+ $('wdShareNow')?.addEventListener('click',share);
+ $('wdShareClose')?.addEventListener('click',close);
+ panel?.addEventListener('click',e=>{if(e.target===panel)close();});
+ $('wdWorldMap')?.addEventListener('click',()=>{const el=$('wdMapOverlay');if(el)el.style.display='flex';});
+ $('wdSettings')?.addEventListener('click',()=>{const el=$('wdSettingsOverlay');if(el)el.style.display='flex';});
+ document.querySelectorAll('[data-wd-close]').forEach(b=>b.addEventListener('click',()=>{const el=$(b.dataset.wdClose);if(el)el.style.display='none';}));
+})();
+</script>
 <div id="rotateNotice"><div class="rotateCard">
 <div class="rotateArt" aria-hidden="true"><div class="rotatePhone"><span></span><i></i></div><div class="rotateArrow">LANDSCAPE</div></div>
 <div class="rotateEyebrow">WILD DREAMS · MOBILE EDITION</div>
@@ -239,14 +266,15 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
 </script>
 
 <!-- Three.js primary CDN + independent fallback CDN. Both use the same pinned version. -->
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.149.0/build/three.min.js';"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" data-fallback="0" onerror="if(this.dataset.fallback==='0'){this.dataset.fallback='1';this.src='https://unpkg.com/three@0.149.0/build/three.min.js';}else{this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js';}"></script>
 <script>if(!window.THREE){document.write('<script src="https://unpkg.com/three@0.149.0/build/three.min.js"><\/script>');}</script>
 <script>
 (() => {
 if(!window.THREE){
+ const intro=document.getElementById('wdIntro');if(intro)intro.style.display='none';
  const notice=document.createElement('div');
- notice.style.cssText='position:fixed;inset:12% 5%;z-index:9998;display:grid;place-items:center;text-align:center;padding:24px;border:1px solid #8bb5c7;border-radius:18px;background:#102b38;color:white;font:16px system-ui;';
- notice.innerHTML='<div><h2>3D World লোড হয়নি</h2><p>ইন্টারনেট সংযোগ পরীক্ষা করে Chrome-এ ফাইলটি আবার খোলো। Three.js লাইব্রেরি লোড না হলে 3D মাটি, Player ও Creature দেখা যাবে না।</p><button onclick="location.reload()" style="padding:12px 18px;border-radius:10px">আবার চেষ্টা করো</button></div>';
+ notice.style.cssText='position:fixed;inset:12px;z-index:10050;display:grid;place-items:center;text-align:center;padding:24px;border:1px solid #e8b76b;border-radius:18px;background:#102b38f5;color:white;font:16px system-ui;box-sizing:border-box;';
+ notice.innerHTML='<div><h2>3D লাইব্রেরি লোড হয়নি</h2><p>Three.js CDN থেকে আসেনি। Share ও Menu কাজ করবে, কিন্তু 3D World চালু করতে লাইব্রেরি সংযোগ ঠিক করতে হবে। ইন্টারনেট চালু রেখে Chrome-এ আবার চেষ্টা করো।</p><button onclick="location.reload()" style="padding:12px 18px;border-radius:10px">আবার চেষ্টা</button></div>';
  document.body.appendChild(notice); return;
 }
 document.getElementById('landscapeBtn').addEventListener('click',async()=>{
@@ -264,9 +292,11 @@ let renderer;
 try {
  renderer=new THREE.WebGLRenderer({antialias:true});
 } catch(err) {
+ const intro=document.getElementById('wdIntro');if(intro)intro.style.display='none';
  const notice=document.createElement('div');
- notice.style.cssText='position:fixed;inset:0;z-index:9998;display:grid;place-items:center;background:#102b38;color:white;padding:22px;text-align:center;font:16px system-ui;';
- notice.innerHTML='<div><h2>3D Graphics চালু হয়নি</h2><p>এই ফোন/ব্রাউজারে WebGL বন্ধ থাকতে পারে। Chrome-এ খুলে আবার চেষ্টা করো।</p><button onclick="location.reload()" style="padding:12px 18px;border-radius:10px">আবার চেষ্টা</button></div>';
+ notice.style.cssText='position:fixed;inset:12px;z-index:10050;display:grid;place-items:center;background:#102b38f5;color:white;padding:22px;text-align:center;font:16px system-ui;box-sizing:border-box;';
+ notice.innerHTML='<div><h2>ফোনের 3D Graphics চালু হয়নি</h2><p>WebGL Renderer তৈরি করা যায়নি। তাই World তৈরি করা যাচ্ছে না। Chrome আপডেট ও ফোনের Graphics support পরীক্ষা করতে হবে।</p><p id="webglReason" style="font-size:12px;color:#ffe0a8"></p><button onclick="location.reload()" style="padding:12px 18px;border-radius:10px">আবার চেষ্টা</button></div>';
+ notice.querySelector('#webglReason').textContent=String(err&&err.message||err);
  document.body.appendChild(notice); return;
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=false;
@@ -971,21 +1001,7 @@ function openSharePanel(){if(wdSharePanel)wdSharePanel.style.display='flex';}
 function closeSharePanel(){if(wdSharePanel)wdSharePanel.style.display='none';}
 async function copyGameLink(){const url='https://riyadjihad17-creator.github.io/Eild-dreams-game/';try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(url);else{wdShareUrl.focus();wdShareUrl.select();if(!document.execCommand('copy'))throw new Error('copy failed');}wdShareStatus.textContent='লিংক কপি হয়েছে। বন্ধুদের Chat-এ Paste করো।';}catch(e){wdShareStatus.textContent='লিংকটি বক্সে আছে—চেপে ধরে Select All করে Copy করো।';wdShareUrl.focus();wdShareUrl.select();}}
 async function shareWildDreams(){const url='https://riyadjihad17-creator.github.io/Eild-dreams-game/';if(navigator.share){try{await navigator.share({title:'WILD DREAMS',text:'Try my WILD DREAMS game and tell me what bugs you find!',url:url});}catch(e){if(e&&e.name==='AbortError')return;openSharePanel();wdShareStatus.textContent='ফোনের Share অপশন চালু হয়নি। COPY GAME LINK ব্যবহার করো।';}}else openSharePanel();}
-if(wdShare)wdShare.addEventListener('click',openSharePanel);
-if(gameShareBtn)gameShareBtn.addEventListener('click',openSharePanel);
-document.getElementById('wdCopyLink').addEventListener('click',copyGameLink);
-document.getElementById('wdShareNow').addEventListener('click',shareWildDreams);
-document.getElementById('wdShareClose').addEventListener('click',closeSharePanel);
-wdSharePanel.addEventListener('click',e=>{if(e.target===wdSharePanel)closeSharePanel();});
-if(wdShare)wdShare.addEventListener('click',shareWildDreams);
-if(gameShareBtn)gameShareBtn.addEventListener('click',shareWildDreams);
-const wdMapButton=document.getElementById('wdWorldMap');
-const wdSettingsButton=document.getElementById('wdSettings');
-const wdMapOverlay=document.getElementById('wdMapOverlay');
-const wdSettingsOverlay=document.getElementById('wdSettingsOverlay');
-if(wdMapButton&&wdMapOverlay)wdMapButton.addEventListener('click',()=>wdMapOverlay.style.display='flex');
-if(wdSettingsButton&&wdSettingsOverlay)wdSettingsButton.addEventListener('click',()=>wdSettingsOverlay.style.display='flex');
-document.querySelectorAll('[data-wd-close]').forEach(btn=>btn.addEventListener('click',()=>{const el=document.getElementById(btn.dataset.wdClose);if(el)el.style.display='none';}));
+/* Menu, map and share handlers are registered before the 3D engine initializes. */
 let wdQualityIndex=1;
 const wdQualityButton=document.getElementById('wdQuality');
 const wdQualityModes=['LOW','BALANCED','HIGH'];
