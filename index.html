@@ -561,9 +561,18 @@ for(let i=0;i<pos.count;i++){
 }
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainGeo.computeVertexNormals();
 const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide})); terrain.receiveShadow=true; scene.add(terrain);
-// Distant ocean band and shoreline: visual boundary for the coastal region.
-const ocean=new THREE.Mesh(new THREE.PlaneGeometry(220,55),new THREE.MeshStandardMaterial({color:0x287eaa,roughness:.28,metalness:.05}));
-ocean.rotation.x=-Math.PI/2;ocean.position.set(0,-.12,88);scene.add(ocean);
+// Volcano: dark cone, crater rim, lava lake and glowing eruption plume.
+const volcano=new THREE.Group();volcano.position.set(-72,0,-18);scene.add(volcano);
+const volcanoRock=new THREE.Mesh(new THREE.CylinderGeometry(3.2,23,27,24,1,true),new THREE.MeshStandardMaterial({color:0x292629,roughness:1,side:THREE.DoubleSide}));volcanoRock.position.y=13.2;volcano.add(volcanoRock);
+const volcanoRim=new THREE.Mesh(new THREE.TorusGeometry(4.2,.72,8,28),new THREE.MeshStandardMaterial({color:0x49312b,roughness:.9}));volcanoRim.rotation.x=Math.PI/2;volcanoRim.position.y=26.2;volcano.add(volcanoRim);
+const lava=new THREE.Mesh(new THREE.CircleGeometry(3.75,28),new THREE.MeshBasicMaterial({color:0xff4b08}));lava.rotation.x=-Math.PI/2;lava.position.y=25.9;volcano.add(lava);
+const lavaCore=new THREE.Mesh(new THREE.CircleGeometry(2.35,24),new THREE.MeshBasicMaterial({color:0xffc12c}));lavaCore.rotation.x=-Math.PI/2;lavaCore.position.y=25.94;volcano.add(lavaCore);
+const eruptionGlow=new THREE.Mesh(new THREE.ConeGeometry(1.35,5.5,10),new THREE.MeshBasicMaterial({color:0xff5a12,transparent:true,opacity:.72}));eruptionGlow.position.y=29.2;volcano.add(eruptionGlow);
+const volcanoLight=new THREE.PointLight(0xff5a16,2.2,38);volcanoLight.position.set(0,27,0);volcano.add(volcanoLight);
+// Distant ocean band and shoreline.
+const oceanMat=new THREE.MeshStandardMaterial({color:0x1686b5,roughness:.2,metalness:.08,transparent:true,opacity:.9});
+const ocean=new THREE.Mesh(new THREE.PlaneGeometry(220,55),oceanMat);
+ocean.rotation.x=-Math.PI/2;ocean.position.set(0,.03,88);scene.add(ocean);
 const shore=new THREE.Mesh(new THREE.PlaneGeometry(220,9),new THREE.MeshStandardMaterial({color:0xd6c18b,roughness:1}));
 shore.rotation.x=-Math.PI/2;shore.position.set(0,-.02,61);scene.add(shore);
 
@@ -687,6 +696,7 @@ cat.position.set(1.8,hillHeight(1.8,14),14);
 
 // movement and obstacle avoidance
 const keys={};let yaw=0,camYaw=0,camPitch=.22,jumpV=0,onGround=true;
+let fallStartY=0,fallTracking=false,swimPhase=0,volcanoDamageClock=0;
 // Smoothed movement velocity and camera follow for a more natural third-person feel.
 let moveVelX=0,moveVelZ=0;
 function collides(x,z,r){return obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+r);}
@@ -728,8 +738,8 @@ function resetJoystick(){joyX=0;joyY=0;joyPointer=null;stickKnob.style.transform
 joystick.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;try{joystick.setPointerCapture(e.pointerId);}catch(_){}updateJoystick(e);});
 joystick.addEventListener('pointermove',e=>{if(joyPointer===e.pointerId){e.preventDefault();updateJoystick(e);}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joystick.addEventListener(ev,e=>{if(joyPointer===e.pointerId)resetJoystick();}));
-document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(onGround){jumpV=6.5;onGround=false;}});
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&onGround){jumpV=6.5;onGround=false;}});
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(onGround){jumpV=8.8;fallStartY=player.position.y;fallTracking=true;onGround=false;}});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'&&onGround){jumpV=8.8;fallStartY=player.position.y;fallTracking=true;onGround=false;}});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let touchX=null,touchY=null,cameraPointerId=null;
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -1165,7 +1175,10 @@ function openCrafting(){
 document.getElementById('craftOverlay')?.addEventListener('click',e=>{if(e.target.id==='craftOverlay'){e.currentTarget.style.display='none';e.currentTarget.setAttribute('aria-hidden','true');}});
 function craftItem(){openCrafting();}
 
+let recoveryChest=null;
+function handlePlayerDeath(){if(recoveryChest){toast('আগের Recovery Chest আগে সংগ্রহ করো');playerHP=35;return;}const loot={bag:{...bag},main:mainInventory.map(x=>({...x})),backpack:backpack.map(x=>({...x}))};for(const k of Object.keys(bag))bag[k]=0;mainInventory.splice(0);backpack.splice(0);const chest=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.05,.72,.78),new THREE.MeshStandardMaterial({color:0x80512c,roughness:.75}));box.position.y=.42;chest.add(box);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.1,.18,.83),new THREE.MeshStandardMaterial({color:0xb77a3d,roughness:.7}));lid.position.y=.86;chest.add(lid);const lock=new THREE.Mesh(new THREE.BoxGeometry(.18,.22,.08),new THREE.MeshStandardMaterial({color:0xf3c85a,metalness:.65,roughness:.3}));lock.position.set(0,.68,.43);chest.add(lock);chest.position.set(player.position.x,hillHeight(player.position.x,player.position.z),player.position.z);scene.add(chest);recoveryChest={group:chest,loot,expires:clock.elapsedTime+2400};player.position.set(0,hillHeight(0,12),12);playerHP=100;fallTracking=false;jumpV=0;onGround=true;updateCombatHud('জিনিস Recovery Chest-এ রাখা হয়েছে · কাছে গিয়ে INTERACT চাপো');toast('Recovery Chest তৈরি হয়েছে · ৪০ মিনিটের মধ্যে সংগ্রহ করো');renderInventory();}
 function interactCreature(){
+ if(recoveryChest){const rd=Math.hypot(player.position.x-recoveryChest.group.position.x,player.position.z-recoveryChest.group.position.z);if(rd<4.2){const l=recoveryChest.loot;Object.assign(bag,l.bag);mainInventory.push(...l.main);backpack.push(...l.backpack);scene.remove(recoveryChest.group);recoveryChest=null;renderInventory();updateSystemsUI();toast('Recovery Chest থেকে সব জিনিস ফিরে পেয়েছ!');return;}}
  let best=null,dist=3.8;
  for(const c of wildCreatures){const d=Math.hypot(player.position.x-c.position.x,player.position.z-c.position.z);if(d<dist){dist=d;best=c;}}
  if(!best){toast('Wild creature-এর কাছে গিয়ে INTERACT চাপো');return;}
@@ -1272,7 +1285,7 @@ const WORLD_VIEW_RADIUS=72;
 window.WD_ENGINE_STAGE='LOOP_READY';
 function loop(){
  try{
-const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffects(dt);updateGatherPrompt(dt);
+const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffects(dt);updateGatherPrompt(dt);if(recoveryChest&&clock.elapsedTime>recoveryChest.expires){scene.remove(recoveryChest.group);recoveryChest=null;toast('Recovery Chest-এর সময় শেষ হয়েছে');}
  if(clock.elapsedTime-lastWorldCull>.25){lastWorldCull=clock.elapsedTime;const r2=WORLD_VIEW_RADIUS*WORLD_VIEW_RADIUS;for(const obj of streamedWorldObjects){const dx=obj.x-player.position.x,dz=obj.z-player.position.z;obj.group.visible=dx*dx+dz*dz<=r2&&obj.active();}}
  let f=Math.max(-1,Math.min(1,-joyY+(keys.forward||keys.w||keys.arrowup?1:0)-(keys.back||keys.s||keys.arrowdown?1:0)));
  let side=Math.max(-1,Math.min(1,joyX+(keys.right||keys.d||keys.arrowright?1:0)-(keys.left||keys.a||keys.arrowleft?1:0)));
@@ -1281,8 +1294,10 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
   const len=Math.hypot(f,side);f/=Math.max(1,len);side/=Math.max(1,len);
  }
  // Camera-relative target velocity: forward always follows the view direction.
- const targetVelX=hasInput?(-Math.sin(camYaw)*f+Math.cos(camYaw)*side)*5:0;
- const targetVelZ=hasInput?(-Math.cos(camYaw)*f-Math.sin(camYaw)*side)*5:0;
+ const inWater=player.position.z>65.5;
+ const moveSpeed=inWater?2.8:5;
+ const targetVelX=hasInput?(-Math.sin(camYaw)*f+Math.cos(camYaw)*side)*moveSpeed:0;
+ const targetVelZ=hasInput?(-Math.cos(camYaw)*f-Math.sin(camYaw)*side)*moveSpeed:0;
  const response=hasInput?14:19, blend=1-Math.exp(-response*dt);
  moveVelX+=(targetVelX-moveVelX)*blend;
  moveVelZ+=(targetVelZ-moveVelZ)*blend;
@@ -1296,8 +1311,8 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
   player.rotation.y+=angleDiff*(1-Math.exp(-13*dt));
  }
  const groundY=hillHeight(player.position.x,player.position.z);
- jumpV-=16*dt;player.position.y+=jumpV*dt;
- if(player.position.y<groundY){player.position.y=groundY;jumpV=0;onGround=true;}
+ if(inWater){jumpV=0;onGround=false;player.position.y+=(-.78+Math.sin(clock.elapsedTime*2.6)*.045-player.position.y)*(1-Math.exp(-5*dt));playerBody.rotation.x=-.12+Math.sin(clock.elapsedTime*2.6)*.025;swimPhase+=dt*7;playerLegs.forEach((leg,i)=>leg.rotation.x=Math.sin(swimPhase+(i?Math.PI:0))*.72);playerArms.forEach((a,i)=>{a.arm.rotation.x=Math.sin(swimPhase+(i?Math.PI:0)+Math.PI/2)*.62;a.hand.position.y=1.06+Math.sin(swimPhase+(i?Math.PI:0))*.08;});}
+ else{jumpV-=16*dt;player.position.y+=jumpV*dt;if(player.position.y<groundY){const landedFrom=fallTracking?fallStartY-player.position.y:0;player.position.y=groundY;jumpV=0;onGround=true;if(fallTracking&&landedFrom>3){const fallDamage=Math.min(100,Math.round((landedFrom-2.5)*12));playerHP=Math.max(0,playerHP-fallDamage);updateCombatHud('উঁচু থেকে পড়ার ক্ষতি: -'+fallDamage+' HP');if(playerHP<=0)handlePlayerDeath();}fallTracking=false;}}
  const slopeStep=.45;
  const slopeX=(hillHeight(player.position.x+slopeStep,player.position.z)-hillHeight(player.position.x-slopeStep,player.position.z))/(2*slopeStep);
  const slopeZ=(hillHeight(player.position.x,player.position.z+slopeStep)-hillHeight(player.position.x,player.position.z-slopeStep))/(2*slopeStep);
@@ -1306,7 +1321,9 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  const slopeLeanX=Math.max(-.16,Math.min(.16,Math.atan(slopeZ)*.14));
  playerBody.rotation.z=slopeLeanZ;playerBody.rotation.x=slopeLeanX;
  playerBody.position.y=moving&&onGround?Math.sin(clock.elapsedTime*10)*.045:0;
- if(playerLegs.length===2){const stride=moving&&onGround?Math.sin(clock.elapsedTime*10)*.42:0;playerLegs[0].rotation.x=stride;playerLegs[1].rotation.x=-stride;for(const a of playerArms){a.arm.rotation.x=-stride*.75;a.hand.position.y=1.06+Math.sin(clock.elapsedTime*10+(a.side>0?Math.PI:0))*(moving&&onGround?.035:0);}}
+ if(!inWater&&playerLegs.length===2){const stride=moving&&onGround?Math.sin(clock.elapsedTime*10)*.42:0;playerLegs[0].rotation.x=stride;playerLegs[1].rotation.x=-stride;for(const a of playerArms){a.arm.rotation.x=-stride*.75;a.hand.position.y=1.06+Math.sin(clock.elapsedTime*10+(a.side>0?Math.PI:0))*(moving&&onGround?.035:0);}}
+ ocean.position.y=.03+Math.sin(clock.elapsedTime*1.8)*.018;eruptionGlow.scale.y=.82+Math.sin(clock.elapsedTime*3.2)*.22;lavaCore.material.color.setHSL(.075+Math.sin(clock.elapsedTime*2)*.012,1,.55);
+ if(Math.hypot(player.position.x+72,player.position.z+18)<5.2){volcanoDamageClock+=dt;if(volcanoDamageClock>.7){volcanoDamageClock=0;playerHP=Math.max(0,playerHP-8);updateCombatHud('লাভার তাপে ক্ষতি হচ্ছে!');if(playerHP<=0)handlePlayerDeath();}}else volcanoDamageClock=0;
  // Pet follows from behind-right, keeping a separate body/head and avoiding obstacles too.
  const desiredX=player.position.x+Math.sin(player.rotation.y+1.0)*2.1;
  const desiredZ=player.position.z+Math.cos(player.rotation.y+1.0)*2.1;
@@ -1332,14 +1349,9 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  attackCooldown=Math.max(0,attackCooldown-dt);
  if(guardian.userData.alive){
   const gx=player.position.x-guardian.position.x,gz=player.position.z-guardian.position.z;
-  const gd=Math.hypot(gx,gz);
-  if(gd>2.7 && gd<16){
-   const chase=Math.min(1.35*dt,(gd-2.6));
-   moveAvoid(guardian,gx/(gd||1)*chase,gz/(gd||1)*chase,.62);
-   guardian.position.y=hillHeight(guardian.position.x,guardian.position.z);
-   guardian.rotation.y=Math.atan2(gx,gz);
-  }
-  const guardianMoving=gd>2.8&&gd<16;
+  const gd=Math.hypot(gx,gz),guardianBeforeX=guardian.position.x,guardianBeforeZ=guardian.position.z;
+  if(gd>2.7 && gd<16){const chase=Math.min(1.35*dt,(gd-2.6));moveAvoid(guardian,gx/(gd||1)*chase,gz/(gd||1)*chase,.62);guardian.position.y=hillHeight(guardian.position.x,guardian.position.z);guardian.rotation.y=Math.atan2(gx,gz);}
+  const guardianMoving=Math.hypot(guardian.position.x-guardianBeforeX,guardian.position.z-guardianBeforeZ)>.001;
   if(guardianMoving){
    guardianWalkPhase+=dt*5.2;
    guardianLegs[0].rotation.x=Math.sin(guardianWalkPhase)*.48;
