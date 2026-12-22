@@ -108,6 +108,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;fon
 #wdShareToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10020;display:none;max-width:85vw;padding:11px 16px;border:1px solid #ffffff55;border-radius:12px;background:#102b35f5;color:#f1f7f1;font:600 13px system-ui;text-align:center;}
 #gameShareBtn{position:fixed;top:12px;right:14px;z-index:9990;display:flex;align-items:center;gap:8px;border:1px solid #d7e8dc88;border-radius:13px;padding:10px 14px;background:linear-gradient(135deg,#173c36ee,#102831ee);color:#f5fff7;font:800 12px system-ui;letter-spacing:.5px;box-shadow:0 5px 18px #0004;}
 #gameShareBtn:active{transform:scale(.97)}
+#wdSharePanel{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:18px;background:#06131eef;font-family:system-ui,Arial}#wdShareCard{width:min(440px,94vw);padding:22px;border:1px solid #b9d3c477;border-radius:20px;background:linear-gradient(145deg,#173a3b,#0b1d28);color:#f3f8f4;box-shadow:0 20px 60px #000b}#wdShareCard h2{margin:0 0 8px;font-size:22px}#wdShareCard p{font-size:13px;color:#bfd1c8;line-height:1.5}#wdShareUrl{width:100%;box-sizing:border-box;padding:12px;border:1px solid #ffffff44;border-radius:10px;background:#071923;color:#eaf5ed;font-size:12px}.wdShareAction{width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff44;border-radius:11px;background:#d8e6c2;color:#142820;font-weight:900}.wdShareSecondary{background:#ffffff14;color:#f3f8f4}
 body.wd-menu #gameShareBtn{display:none;}box-shadow:0 8px 28px #0008}
 .wdFoot{font-size:11px;color:#91aaa5;margin-top:22px;letter-spacing:.6px}
 body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.wd-menu #look,body.wd-menu #systems,body.wd-menu #creaturePanel,body.wd-menu #combatHud,body.wd-menu #progressHud,body.wd-menu #attack,body.wd-menu #command{visibility:hidden}
@@ -131,6 +132,7 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
 </div></div>
 <div id="wdShareToast" role="status" aria-live="polite"></div>
  <button id="gameShareBtn" type="button" aria-label="Share WILD DREAMS with friends">↗ &nbsp; SHARE</button>
+<div id="wdSharePanel" role="dialog" aria-modal="true"><div id="wdShareCard"><h2>SHARE WILD DREAMS</h2><p>বন্ধুদের এই লিংক পাঠাও। তারা গেমটি খুলে পরীক্ষা করতে পারবে।</p><input id="wdShareUrl" readonly value="https://riyadjihad17-creator.github.io/Eild-dreams-game/"><button class="wdShareAction" id="wdCopyLink" type="button">COPY GAME LINK</button><button class="wdShareAction wdShareSecondary" id="wdShareNow" type="button">SHARE NOW ↗</button><button class="wdShareAction wdShareSecondary" id="wdShareClose" type="button">CLOSE</button><p id="wdShareStatus" role="status"></p></div></div>
 <div class="wdOverlay" id="wdMapOverlay" role="dialog" aria-modal="true" aria-label="World map preview">
  <div class="wdOverlayCard">
   <h2 class="wdOverlayTitle">WORLD MAP</h2>
@@ -962,31 +964,19 @@ const wdStart=document.getElementById('wdStart');
 const wdShare=document.getElementById('wdShare');
 const wdShareToast=document.getElementById('wdShareToast');
 const gameShareBtn=document.getElementById('gameShareBtn');
-async function shareWildDreams(){
- const shareUrl='https://riyadjihad17-creator.github.io/Eild-dreams-game/';
- const shareData={title:'WILD DREAMS',text:'Try my WILD DREAMS game and tell me what works or what bugs you find!',url:shareUrl};
- try{
-  if(navigator.share){await navigator.share(shareData);}
-  else if(navigator.clipboard&&navigator.clipboard.writeText){
-   await navigator.clipboard.writeText(shareUrl);
-   wdShareToast.textContent='Game link copied! Send it to your friends.';
-   wdShareToast.style.display='block';
-   setTimeout(()=>{wdShareToast.style.display='none';},3500);
-  }else{
-   const field=document.createElement('textarea');field.value=shareUrl;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();
-   const copied=document.execCommand('copy');field.remove();
-   wdShareToast.textContent=copied?'Game link copied! Send it to your friends.':'Copy this link: '+shareUrl;
-   wdShareToast.style.display='block';
-   setTimeout(()=>{wdShareToast.style.display='none';},5000);
-  }
- }catch(err){
-  if(err&&err.name!=='AbortError'){
-   wdShareToast.textContent='Share unavailable. Copy the game link from the address bar.';
-   wdShareToast.style.display='block';
-   setTimeout(()=>{wdShareToast.style.display='none';},4000);
-  }
- }
-}
+const wdSharePanel=document.getElementById('wdSharePanel');
+const wdShareUrl=document.getElementById('wdShareUrl');
+const wdShareStatus=document.getElementById('wdShareStatus');
+function openSharePanel(){if(wdSharePanel)wdSharePanel.style.display='flex';}
+function closeSharePanel(){if(wdSharePanel)wdSharePanel.style.display='none';}
+async function copyGameLink(){const url='https://riyadjihad17-creator.github.io/Eild-dreams-game/';try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(url);else{wdShareUrl.focus();wdShareUrl.select();if(!document.execCommand('copy'))throw new Error('copy failed');}wdShareStatus.textContent='লিংক কপি হয়েছে। বন্ধুদের Chat-এ Paste করো।';}catch(e){wdShareStatus.textContent='লিংকটি বক্সে আছে—চেপে ধরে Select All করে Copy করো।';wdShareUrl.focus();wdShareUrl.select();}}
+async function shareWildDreams(){const url='https://riyadjihad17-creator.github.io/Eild-dreams-game/';if(navigator.share){try{await navigator.share({title:'WILD DREAMS',text:'Try my WILD DREAMS game and tell me what bugs you find!',url:url});}catch(e){if(e&&e.name==='AbortError')return;openSharePanel();wdShareStatus.textContent='ফোনের Share অপশন চালু হয়নি। COPY GAME LINK ব্যবহার করো।';}}else openSharePanel();}
+if(wdShare)wdShare.addEventListener('click',openSharePanel);
+if(gameShareBtn)gameShareBtn.addEventListener('click',openSharePanel);
+document.getElementById('wdCopyLink').addEventListener('click',copyGameLink);
+document.getElementById('wdShareNow').addEventListener('click',shareWildDreams);
+document.getElementById('wdShareClose').addEventListener('click',closeSharePanel);
+wdSharePanel.addEventListener('click',e=>{if(e.target===wdSharePanel)closeSharePanel();});
 if(wdShare)wdShare.addEventListener('click',shareWildDreams);
 if(gameShareBtn)gameShareBtn.addEventListener('click',shareWildDreams);
 const wdMapButton=document.getElementById('wdWorldMap');
