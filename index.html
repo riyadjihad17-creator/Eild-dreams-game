@@ -695,7 +695,7 @@ for(const x of [-.32,.32])for(const z of [-.48,.48]){const leg=new THREE.Mesh(ne
 cat.position.set(1.8,hillHeight(1.8,14),14);
 
 // movement and obstacle avoidance
-const keys={};let yaw=0,camYaw=0,camPitch=.22,jumpV=0,onGround=true;
+const keys={};let yaw=0,camYaw=0,camPitch=.38,jumpV=0,onGround=true;
 let fallStartY=0,fallTracking=false,swimPhase=0,volcanoDamageClock=0;
 // Smoothed movement velocity and camera follow for a more natural third-person feel.
 let moveVelX=0,moveVelZ=0;
@@ -748,7 +748,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 renderer.domElement.addEventListener('pointermove',e=>{
  if(cameraPointerId===e.pointerId && touchX!==null){
   camYaw-=(e.clientX-touchX)*.006;
-  camPitch=Math.max(-.12,Math.min(.72,camPitch+(e.clientY-touchY)*.003));
+  camPitch=Math.max(-.72,Math.min(.95,camPitch+(e.clientY-touchY)*.003));
   touchX=e.clientX;touchY=e.clientY;
  }
 });
@@ -1486,12 +1486,12 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  nearby.sort((a,b)=>a.dist-b.dist);
  document.getElementById('creaturePanel').textContent=nearby.length?`কাছের Creature: ${nearby.slice(0,3).map(c=>c.name).join(' · ')}`:'Creature Log: ৫টি প্রাথমিক প্রজাতি তৈরি';
  const target=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
- const cp= new THREE.Vector3(target.x+Math.sin(camYaw)*10*Math.cos(camPitch),target.y+4+Math.sin(camPitch)*7,target.z+Math.cos(camYaw)*10*Math.cos(camPitch));
+ const cp= new THREE.Vector3(target.x+Math.sin(camYaw)*10*Math.cos(camPitch),target.y+Math.sin(camPitch)*7,target.z+Math.cos(camYaw)*10*Math.cos(camPitch));
  /* Stable third-person camera: avoid aggressive ridge lifting that can point into the sky/terrain. */
  const cameraBlend=1-Math.exp(-7.5*dt);
  camera.position.lerp(cp,cameraBlend);
  const localGround=hillHeight(camera.position.x,camera.position.z);
- if(camera.position.y<localGround+2.0)camera.position.y=localGround+2.0;
+ if(camera.position.y<localGround+.35)camera.position.y=localGround+.35;
  camera.lookAt(target);
  const biomeNames={forest:'Forest',snow:'Snow Region',desert:'Desert',volcano:'Volcanic Region',island:'Island', 'ocean-coast':'Ocean Coast'};
  document.getElementById('status').textContent=`${biomeNames[biomeAt(player.position.x,player.position.z)]} · উচ্চতা ${groundY.toFixed(1)}m · ${moving?'চলছে':'অন্বেষণ করো'}`;
