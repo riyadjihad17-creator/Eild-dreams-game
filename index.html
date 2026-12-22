@@ -46,10 +46,19 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;fon
 
 <style>
 /* Landscape-first mobile play layout */
-#rotateNotice{display:none;position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at center,#24495b,#07131b 75%);color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
-#rotateNotice .rotateCard{max-width:420px;background:#102b38ee;border:1px solid #ffffff55;border-radius:20px;padding:24px;box-shadow:0 12px 40px #0008}
-#rotateNotice .rotateIcon{font-size:54px;line-height:1.2;margin-bottom:12px}
-#rotateNotice button{margin-top:16px;border:1px solid #ffffff77;border-radius:12px;background:#356b42;color:white;padding:12px 18px;font-size:16px;font-weight:700}
+#rotateNotice{display:none;position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 30%,#214c4b 0%,#102b35 48%,#07141d 100%);color:#fff;align-items:center;justify-content:center;text-align:center;padding:22px;box-sizing:border-box;font-family:system-ui,Arial}
+#rotateNotice .rotateCard{width:min(470px,94vw);box-sizing:border-box;background:linear-gradient(150deg,#173b40f5,#0b1e2af7);border:1px solid #a9c9bd66;border-radius:26px;padding:clamp(22px,5vw,34px);box-shadow:0 24px 70px #0009}
+.rotateArt{height:94px;display:flex;align-items:center;justify-content:center;gap:22px;margin-bottom:15px}
+.rotatePhone{width:94px;height:58px;border:3px solid #dcece6;border-radius:10px;background:linear-gradient(130deg,#4f9f9b,#b5d8c8);box-shadow:inset 0 0 0 3px #102b35;position:relative}
+.rotatePhone:after{content:"";position:absolute;left:12px;right:12px;bottom:8px;height:4px;border-radius:8px;background:#e9f4e9aa}
+.rotatePhone span{position:absolute;top:6px;left:50%;width:4px;height:4px;border-radius:50%;background:#17323b}
+.rotatePhone i{position:absolute;left:10px;top:14px;width:68px;height:24px;border:1px solid #e8f5e5aa;border-radius:4px}
+.rotateArrow{font-size:10px;letter-spacing:2px;color:#c5dfd0;font-weight:800;border:1px solid #ffffff44;border-radius:8px;padding:10px}
+.rotateEyebrow{font-size:10px;letter-spacing:3px;color:#a9cbb9;font-weight:800}
+.rotateCopy{font-size:15px;line-height:1.65;color:#d4e3dd}
+#rotateNotice button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:22px;border:1px solid #d8e7c8;border-radius:14px;background:linear-gradient(135deg,#d8d9a3,#83b88c);color:#102820;padding:15px 18px;font-size:15px;font-weight:900;letter-spacing:.5px;box-shadow:0 9px 24px #0004}
+#rotateNotice button span{font-size:22px}
+.rotateFoot{font-size:11px;color:#9ebbb4;margin-top:14px;letter-spacing:.4px}
 @media (orientation:portrait){#rotateNotice{display:flex}}
 @media (orientation:landscape) and (max-height:500px){#hud{top:6px;left:7px;font-size:11px;padding:6px 8px}#combatHud{top:58px!important;left:7px!important;font-size:10px!important;min-width:120px!important;padding:5px 7px!important}#progressHud{top:150px;left:7px;font-size:10px}#help{top:6px;right:7px;font-size:10px;max-width:36%}#systems{top:58px;right:7px;max-width:112px;gap:4px}#systemPanel{top:210px;right:7px;width:155px}#pad{width:112px;height:112px;left:14px;bottom:12px}#stickKnob{width:48px;height:48px}#jump{right:16px;bottom:75px;width:64px;height:64px}#look{right:10px;bottom:145px;font-size:10px}#attack{right:16px!important;bottom:10px!important;width:72px!important;height:52px!important}#command{right:96px!important;bottom:10px!important;width:72px!important;height:48px!important}#creaturePanel{bottom:8px!important;left:135px!important;max-width:30%!important;font-size:10px!important}#toast{bottom:130px}}
 #craftOverlay{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;background:#06131bdc;color:#fff}
@@ -78,7 +87,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;fon
 #wdStart{display:none;margin:25px auto 0;min-width:min(300px,80%);border:1px solid #d4e8c5;border-radius:14px;padding:16px 26px;color:#102820;background:linear-gradient(135deg,#e3d9a7,#a9d1a4);font-size:16px;font-weight:900;letter-spacing:2px;box-shadow:0 8px 26px #0005}
 #wdStart:active{transform:scale(.98)}
 .wdFoot{font-size:11px;color:#91aaa5;margin-top:22px;letter-spacing:.6px}
-body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.wd-menu #look,body.wd-menu #systems,body.wd-menu #creaturePanel,body.wd-menu #combatHud,body.wd-menu #progressHud{visibility:hidden}
+body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.wd-menu #look,body.wd-menu #systems,body.wd-menu #creaturePanel,body.wd-menu #combatHud,body.wd-menu #progressHud,body.wd-menu #attack,body.wd-menu #command{visibility:hidden}
 </style>
 </head>
 <body class="wd-menu">
@@ -92,7 +101,14 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
  <button id="wdStart">START GAME&nbsp; ▶</button>
  <div class="wdFoot">A NEW WORLD IS WAITING</div>
 </div></div>
-<div id="rotateNotice"><div class="rotateCard"><div class="rotateIcon">📱 ↻</div><h2 style="margin:0 0 8px">WILD DREAMS</h2><div>গেমটি আড়াআড়ি করে খেলতে ফোনটি Landscape Mode-এ ঘোরাও।</div><button id="landscapeBtn">Landscape-এ খেলব</button><div style="font-size:11px;color:#c9dce5;margin-top:10px">ফোনের Auto-rotate চালু রাখো।</div></div></div>
+<div id="rotateNotice"><div class="rotateCard">
+<div class="rotateArt" aria-hidden="true"><div class="rotatePhone"><span></span><i></i></div><div class="rotateArrow">LANDSCAPE</div></div>
+<div class="rotateEyebrow">WILD DREAMS · MOBILE EDITION</div>
+<h2 style="margin:8px 0 10px;font-size:26px;letter-spacing:1px">একটি বড় জগৎ অপেক্ষায়</h2>
+<div class="rotateCopy">আরও ভালোভাবে খেলতে ফোনটি আড়াআড়ি (Landscape) করে নাও।</div>
+<button id="landscapeBtn">LANDSCAPE MODE চালু করো <span>→</span></button>
+<div class="rotateFoot">ফোনের Auto-rotate চালু রাখো</div>
+</div></div>
 
 <div id="hud"><b>WILD DREAMS</b> · Prototype Build 100% · Analog Joystick + Camera Relative Controls<br><span id="status">Explore · Build · Progress</span></div>
 <div id="help">বাম জয়স্টিক দিয়ে চলাফেরা · ডান পাশে সোয়াইপ করে ক্যামেরা ঘোরাও · নিচ থেকে ওপর সোয়াইপে INVENTORY · কাছে গিয়ে CHOP / MINE চাপো<br>Forest · Snow · Desert · Volcano · Island</div>
