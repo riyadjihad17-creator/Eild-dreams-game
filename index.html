@@ -219,8 +219,8 @@ renderer.domElement.style.cssText='position:fixed;inset:0;width:100vw;height:100
 document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff3ff,0x536044,2));
 const sun=new THREE.DirectionalLight(0xfff1d6,2.2); sun.position.set(-25,45,20); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
-const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const groundMat=mat(0x557b3e), roadMat=mat(0x9a8b70), rockMat=mat(0x777b7b), barkMat=mat(0x65452b), leafMat=mat(0x285b35), skinMat=mat(0xd6a477), shirtMat=mat(0x315b9a), pantsMat=mat(0x28313d), catMat=mat(0xc9a36b);
+const mat=(c,r=.9)=>new THREE.MeshBasicMaterial({color:c});
+const groundMat=new THREE.MeshBasicMaterial({color:0x557b3e,side:THREE.DoubleSide}), roadMat=mat(0x9a8b70), rockMat=mat(0x777b7b), barkMat=mat(0x65452b), leafMat=mat(0x285b35), skinMat=mat(0xd6a477), shirtMat=mat(0x315b9a), pantsMat=mat(0x28313d), catMat=mat(0xc9a36b);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),groundMat); ground.rotation.x=-Math.PI/2; ground.position.y=-1.0; ground.receiveShadow=true; scene.add(ground);
 
 // Rolling green mountain hills with a walkable, continuous height field.
@@ -255,7 +255,7 @@ for(let i=0;i<pos.count;i++){
  const c=biomeColors[biomeAt(x,z)];colors.push(c.r,c.g,c.b);
 }
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainGeo.computeVertexNormals();
-const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true,side:THREE.DoubleSide})); terrain.receiveShadow=true; scene.add(terrain);
+const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide})); terrain.receiveShadow=true; scene.add(terrain);
 // Distant ocean band and shoreline: visual boundary for the coastal region.
 const ocean=new THREE.Mesh(new THREE.PlaneGeometry(220,55),new THREE.MeshStandardMaterial({color:0x287eaa,roughness:.28,metalness:.05}));
 ocean.rotation.x=-Math.PI/2;ocean.position.set(0,-.12,88);scene.add(ocean);
@@ -273,7 +273,7 @@ function makeRoad(points,width){
   if(i<points.length-1){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}
  }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9b896c,roughness:1,side:THREE.DoubleSide}));scene.add(m);
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x9b896c,side:THREE.DoubleSide}));scene.add(m);
 }
 const roadPts=[];for(let z=45;z>=-48;z-=4)roadPts.push({x:Math.sin(z*.045)*5,z});makeRoad(roadPts,5.2);
 
@@ -333,7 +333,7 @@ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),shirtMat);tors
 const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skinMat);head.position.y=2.15;head.castShadow=true;playerBody.add(head);
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8,0,Math.PI*2,0,Math.PI*.55),mat(0x30251d));hair.position.y=2.28;playerBody.add(hair);
 for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,3,6),pantsMat);leg.position.set(x,.48,0);playerBody.add(leg);}
-player.position.set(0,0,12);
+player.position.set(0,hillHeight(0,12),12);
 
 // Cat pet, offset beside player; independent body/head with clear spacing.
 const cat=new THREE.Group();scene.add(cat);
@@ -342,7 +342,7 @@ const catHead=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),catMat);catHead
 for(const x of [-.22,.22]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.11,.28,6),catMat);ear.position.set(x,1.2,.57);cat.add(ear);}
 const tail=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.75,8),catMat);tail.position.set(0,.68,-.78);tail.rotation.x=-.7;cat.add(tail);
 for(const x of [-.32,.32])for(const z of [-.48,.48]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.42,7),catMat);leg.position.set(x,.22,z);cat.add(leg);}
-cat.position.set(1.8,0,14);
+cat.position.set(1.8,hillHeight(1.8,14),14);
 
 // movement and obstacle avoidance
 const keys={};let yaw=0,camYaw=0,camPitch=.22,jumpV=0,onGround=true;
@@ -878,13 +878,13 @@ updateCombatHud('Combat practice ready · ATTACK / PET');
 // Initialize the third-person camera at the spawn point BEFORE the first frame.
 const spawnTarget=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
 const spawnCamera=new THREE.Vector3(
- spawnTarget.x+Math.sin(camYaw)*10*Math.cos(camPitch),
- spawnTarget.y+4+Math.sin(camPitch)*7,
- spawnTarget.z+Math.cos(camYaw)*10*Math.cos(camPitch)
+ spawnTarget.x+Math.sin(camYaw)*8,
+ spawnTarget.y+5.2,
+ spawnTarget.z+Math.cos(camYaw)*8
 );
 camera.position.copy(spawnCamera);
 camera.up.set(0,1,0);
-camera.lookAt(spawnTarget);
+camera.lookAt(new THREE.Vector3(player.position.x,player.position.y+0.7,player.position.z));
 camera.updateProjectionMatrix();
 // Draw the complete world synchronously before entering the animation loop.
 renderer.render(scene,camera);
