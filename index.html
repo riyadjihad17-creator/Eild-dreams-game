@@ -1169,14 +1169,19 @@ if(wdIntro&&wdStart){
   if(spawnChoice)spawnChoice.textContent='✓ WORLD GENERATED · '+chosen.label;
   requestAnimationFrame(()=>{
    requestAnimationFrame(()=>{
-    if(mapOverlay)mapOverlay.style.display='none';
-    wdIntro.style.display='none';
-    document.body.classList.remove('wd-menu');
     if(wdLoadText)wdLoadText.textContent='WORLD GENERATED · '+chosen.label;
     if(wdLoadTrack)wdLoadTrack.style.display='none';
-    confirmSpawn.disabled=false;
-    confirmSpawn.textContent='CONFIRM LOCATION · GENERATE WORLD';
-    requestAnimationFrame(loop);
+    if(spawnChoice)spawnChoice.textContent='✓ WORLD GENERATED · '+chosen.label;
+    confirmSpawn.textContent='WORLD GENERATED ✓';
+    // Keep the completion state visible briefly before entering gameplay.
+    setTimeout(()=>{
+     if(mapOverlay)mapOverlay.style.display='none';
+     wdIntro.style.display='none';
+     document.body.classList.remove('wd-menu');
+     confirmSpawn.disabled=false;
+     confirmSpawn.textContent='CONFIRM LOCATION · GENERATE WORLD';
+     requestAnimationFrame(loop);
+    },850);
    });
   });
  });
