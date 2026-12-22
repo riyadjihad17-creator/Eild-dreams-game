@@ -152,6 +152,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;fon
 #wdShareToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10020;display:none;max-width:85vw;padding:11px 16px;border:1px solid #ffffff55;border-radius:12px;background:#102b35f5;color:#f1f7f1;font:600 13px system-ui;text-align:center;}
 #gameShareBtn{position:fixed;top:12px;right:14px;z-index:9990;display:flex;align-items:center;gap:8px;border:1px solid #d7e8dc88;border-radius:13px;padding:10px 14px;background:linear-gradient(135deg,#173c36ee,#102831ee);color:#f5fff7;font:800 12px system-ui;letter-spacing:.5px;box-shadow:0 5px 18px #0004;}
 #gameShareBtn:active{transform:scale(.97)}
+/* Share belongs to the title/menu screen only, never over live gameplay. */
+body:not(.wd-menu) #gameShareBtn{display:none!important}
 #wdSharePanel{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:18px;background:#06131eef;font-family:system-ui,Arial}#wdShareCard{width:min(440px,94vw);padding:22px;border:1px solid #b9d3c477;border-radius:20px;background:linear-gradient(145deg,#173a3b,#0b1d28);color:#f3f8f4;box-shadow:0 20px 60px #000b}#wdShareCard h2{margin:0 0 8px;font-size:22px}#wdShareCard p{font-size:13px;color:#bfd1c8;line-height:1.5}#wdShareUrl{width:100%;box-sizing:border-box;padding:12px;border:1px solid #ffffff44;border-radius:10px;background:#071923;color:#eaf5ed;font-size:12px}.wdShareAction{width:100%;margin-top:10px;padding:13px;border:1px solid #ffffff44;border-radius:11px;background:#d8e6c2;color:#142820;font-weight:900}.wdShareSecondary{background:#ffffff14;color:#f3f8f4}
 body.wd-menu #gameShareBtn{display:none;}
 .wdFoot{font-size:11px;color:#91aaa5;margin-top:22px;letter-spacing:.6px}
@@ -642,10 +644,10 @@ const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skinMat);head.posi
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.3,12,8,0,Math.PI*2,0,Math.PI*.55),mat(0x30251d));hair.position.y=2.28;playerBody.add(hair);
 /* Clear arms, hands and simple face details so the avatar silhouette reads clearly. */
 for(const side of [-1,1]){
- const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.115,.55,3,7),shirtMat);
- arm.position.set(side*.48,1.48,0);arm.rotation.z=side*.22;arm.castShadow=true;playerBody.add(arm);
- const hand=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),skinMat);
- hand.position.set(side*.55,1.06,.02);hand.castShadow=true;playerBody.add(hand);
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.62,4,8),shirtMat);
+ arm.position.set(side*.49,1.48,0);arm.rotation.z=side*.2;arm.castShadow=true;playerBody.add(arm);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),skinMat);
+ hand.position.set(side*.57,1.04,.04);hand.castShadow=true;playerBody.add(hand);
  playerArms.push({arm,hand,side});
 }
 const eyeMat=mat(0x241d19);
@@ -653,7 +655,7 @@ for(const side of [-1,1]){
  const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),eyeMat);
  eye.position.set(side*.105,2.18,.255);playerBody.add(eye);
 }
-for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,3,6),pantsMat);leg.position.set(x,.48,0);playerBody.add(leg);playerLegs.push(leg);}
+for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.72,4,8),pantsMat);leg.position.set(x,.47,0);leg.castShadow=true;playerBody.add(leg);playerLegs.push(leg);}
 player.position.set(0,hillHeight(0,12),12);
 
 // Cat pet, offset beside player; independent body/head with clear spacing.
@@ -1068,19 +1070,28 @@ function interactCreature(){
  updateSystemsUI();toast(`${best.userData.name} bonded · Creature Log updated`);
 }
 const gatherButton=document.getElementById('gatherBtn');
+gatherButton.style.display='none';
 gatherButton.addEventListener('click',gatherResource);
 let gatherPromptClock=0;
 function updateGatherPrompt(dt){
- gatherPromptClock+=dt;if(gatherPromptClock<.22)return;gatherPromptClock=0;
- let nearest=null,best=6.4;
- for(const t of harvestableTrees){if(!t.active)continue;const d=Math.hypot(player.position.x-t.x,player.position.z-t.z);if(d<best){best=d;nearest=t;}}
- if(nearest){
-  gatherButton.textContent=nearest.isCactus?'🪓 CHOP CACTUS':'🪓 CHOP TREE';
+ gatherPromptClock+=dt;if(gatherPromptClock<.16)return;gatherPromptClock=0;
+ let nearestTree=null,bestTree=6.8;
+ for(const t of harvestableTrees){
+  if(!t.active)continue;
+  const d=Math.hypot(player.position.x-t.x,player.position.z-t.z);
+  if(d<bestTree){bestTree=d;nearestTree=t;}
+ }
+ const node=nearestResource();
+ if(nearestTree){
+  gatherButton.style.display='block';
+  gatherButton.textContent=nearestTree.isCactus?'🪓 CHOP CACTUS':'🪓 CHOP TREE';
   gatherButton.style.background='#8a642b';
+ }else if(node){
+  gatherButton.style.display='block';
+  gatherButton.textContent='✦ GATHER RESOURCE';
+  gatherButton.style.background='#356b42';
  }else{
-  const node=nearestResource();
-  gatherButton.textContent=node?'✦ GATHER RESOURCE':'🪓 CHOP / GATHER';
-  gatherButton.style.background=node?'#356b42':'#254b3b';
+  gatherButton.style.display='none';
  }
 }
 document.getElementById('buildBtn').addEventListener('click',buildBase);
@@ -1259,20 +1270,11 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  document.getElementById('creaturePanel').textContent=nearby.length?`কাছের Creature: ${nearby.slice(0,3).map(c=>c.name).join(' · ')}`:'Creature Log: ৫টি প্রাথমিক প্রজাতি তৈরি';
  const target=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
  const cp= new THREE.Vector3(target.x+Math.sin(camYaw)*10*Math.cos(camPitch),target.y+4+Math.sin(camPitch)*7,target.z+Math.cos(camYaw)*10*Math.cos(camPitch));
- /* Terrain-aware camera: keep the full sight line above intervening hills. */
- let ridgeClearance=cp.y;
- for(let sample=1;sample<=14;sample++){
-  const t=sample/15;
-  const sx=target.x+(cp.x-target.x)*t;
-  const sz=target.z+(cp.z-target.z)*t;
-  const terrainTop=hillHeight(sx,sz)+1.35;
-  if(terrainTop>ridgeClearance)ridgeClearance=terrainTop;
- }
- cp.y=Math.max(cp.y,ridgeClearance);
- const cameraBlend=1-Math.exp(-10*dt);
+ /* Stable third-person camera: avoid aggressive ridge lifting that can point into the sky/terrain. */
+ const cameraBlend=1-Math.exp(-7.5*dt);
  camera.position.lerp(cp,cameraBlend);
  const localGround=hillHeight(camera.position.x,camera.position.z);
- if(camera.position.y<localGround+1.6)camera.position.y=localGround+1.6;
+ if(camera.position.y<localGround+2.0)camera.position.y=localGround+2.0;
  camera.lookAt(target);
  const biomeNames={forest:'Forest',snow:'Snow Region',desert:'Desert',volcano:'Volcanic Region',island:'Island', 'ocean-coast':'Ocean Coast'};
  document.getElementById('status').textContent=`${biomeNames[biomeAt(player.position.x,player.position.z)]} · উচ্চতা ${groundY.toFixed(1)}m · ${moving?'চলছে':'অন্বেষণ করো'}`;
@@ -1374,9 +1376,17 @@ window.WD_START_SELECTED_WORLD=(id)=>{
 if(window.WD_PENDING_SPAWN)window.WD_START_SELECTED_WORLD(window.WD_PENDING_SPAWN);
 
 function resizeGameViewport(){
- const w=Math.max(1,document.documentElement.clientWidth||innerWidth);
- const h=Math.max(1,document.documentElement.clientHeight||innerHeight);
- camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+ const vv=window.visualViewport;
+ const w=Math.max(1,Math.round(vv?vv.width:window.innerWidth));
+ const h=Math.max(1,Math.round(vv?vv.height:window.innerHeight));
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+ renderer.setSize(w,h,true);
+ renderer.domElement.style.position='fixed';
+ renderer.domElement.style.left='0';
+ renderer.domElement.style.top='0';
+ renderer.domElement.style.width='100vw';
+ renderer.domElement.style.height='100vh';
+ renderer.domElement.style.zIndex='1';
 }
 addEventListener('resize',resizeGameViewport);
 addEventListener('orientationchange',()=>setTimeout(resizeGameViewport,120));
