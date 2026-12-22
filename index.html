@@ -681,7 +681,8 @@ const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),catMat);body.scale.s
 const catHead=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),catMat);catHead.position.set(0,.92,.55);cat.add(catHead);
 for(const x of [-.22,.22]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.11,.28,6),catMat);ear.position.set(x,1.2,.57);cat.add(ear);}
 const tail=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.75,8),catMat);tail.position.set(0,.68,-.78);tail.rotation.x=-.7;cat.add(tail);
-for(const x of [-.32,.32])for(const z of [-.48,.48]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.42,7),catMat);leg.position.set(x,.22,z);cat.add(leg);}
+const catLegs=[];
+for(const x of [-.32,.32])for(const z of [-.48,.48]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.42,7),catMat);leg.position.set(x,.22,z);cat.add(leg);catLegs.push({mesh:leg,x,z});}
 cat.position.set(1.8,hillHeight(1.8,14),14);
 
 // movement and obstacle avoidance
@@ -784,13 +785,16 @@ const guardianHead=new THREE.Mesh(new THREE.SphereGeometry(.58,16,12),guardianMa
 guardianHead.scale.set(1.15,.82,1);guardianHead.position.set(0,2.75,.18);guardian.add(guardianHead);
 const guardianMuzzle=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),guardianDark);
 guardianMuzzle.scale.set(1,.65,.8);guardianMuzzle.position.set(0,2.55,.68);guardian.add(guardianMuzzle);
+const guardianArms=[],guardianLegs=[];
 for(const sx of [-1,1]){
  const eye=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),guardianEye);eye.position.set(sx*.27,2.82,.66);guardian.add(eye);
  const horn=new THREE.Mesh(new THREE.ConeGeometry(.19,.62,7),guardianDark);horn.position.set(sx*.39,3.28,.02);horn.rotation.z=-sx*.32;guardian.add(horn);
- const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.82,4,8),guardianMat);arm.position.set(sx*.88,1.85,.05);arm.rotation.z=-sx*.24;guardian.add(arm);
- const hand=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),guardianDark);hand.position.set(sx*1.02,1.25,.16);guardian.add(hand);
- const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.62,4,8),guardianDark);leg.position.set(sx*.4,.48,.02);guardian.add(leg);
- const foot=new THREE.Mesh(new THREE.BoxGeometry(.48,.2,.62),guardianMat);foot.position.set(sx*.4,.12,.22);guardian.add(foot);
+ const armPivot=new THREE.Group();armPivot.position.set(sx*.88,2.28,.05);guardian.add(armPivot);guardianArms.push(armPivot);
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.82,4,8),guardianMat);arm.position.set(0,-.42,0);arm.rotation.z=-sx*.12;armPivot.add(arm);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.25,10,8),guardianDark);hand.position.set(sx*.14,-.91,.11);armPivot.add(hand);
+ const legPivot=new THREE.Group();legPivot.position.set(sx*.4,.78,.02);guardian.add(legPivot);guardianLegs.push(legPivot);
+ const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.62,4,8),guardianDark);leg.position.y=-.28;legPivot.add(leg);
+ const foot=new THREE.Mesh(new THREE.BoxGeometry(.48,.2,.62),guardianMat);foot.position.set(0,-.65,.2);legPivot.add(foot);
 }
 const guardianTail=new THREE.Mesh(new THREE.ConeGeometry(.25,1.25,8),guardianDark);guardianTail.position.set(0,1.15,-.92);guardianTail.rotation.x=-Math.PI/2;guardian.add(guardianTail);
 const guardianCore=new THREE.Mesh(new THREE.SphereGeometry(.23,14,10),guardianGlow);
@@ -803,7 +807,8 @@ for(let i=0;i<4;i++){const spine=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,6
 guardian.scale.setScalar(1.28);
 guardian.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 scene.add(guardian);
-guardian.userData={hp:100,maxHp:100,alive:true,attackClock:0,flash:0};
+guardian.userData={hp:100,maxHp:100,alive:true,attackClock:0,flash:0,respawnAt:0};
+let guardianWalkPhase=0,catWalkPhase=0,catPrevX=cat.position.x,catPrevZ=cat.position.z;
 
 let playerHP=100,attackCooldown=0,petCommand=false,combatTime=0;
 const attackButton=document.getElementById('attack');
@@ -831,9 +836,9 @@ function playerAttack(){
   guardianBody.material=guardianGlow;
   updateCombatHud(guardian.userData.hp===0?'Guardian প্রশিক্ষণে পরাজিত!':'Player-এর Energy Strike লেগেছে!');
   if(guardian.userData.hp===0){
-   guardian.userData.alive=false;
+   guardian.userData.alive=false;guardian.userData.respawnAt=clock.elapsedTime+15;
    guardian.visible=false;
-   updateCombatHud('Training complete · Guardian defeated');
+   updateCombatHud('Training complete · Guardian defeated · ১৫ সেকেন্ড পর নির্দিষ্ট Spawn-এ ফিরবে');
   }
  }else updateCombatHud('আরও কাছে এসে Guardian-এর দিকে মুখ করো');
 }
@@ -845,9 +850,11 @@ commandButton.addEventListener('pointerdown',e=>{
 });
 function resetGuardian(){
  guardian.userData.hp=guardian.userData.maxHp;guardian.userData.alive=true;
+ guardian.userData.respawnAt=0;guardian.userData.attackClock=0;
  guardian.visible=true;guardian.position.set(0,hillHeight(0,5),5);
- guardianBody.material=guardianMat;
- updateCombatHud('Guardian reset · Ready to practice');
+ guardian.rotation.set(0,0,0);guardianBody.material=guardianMat;
+ guardianArms.forEach(p=>p.rotation.set(0,0,0));guardianLegs.forEach(p=>p.rotation.set(0,0,0));
+ updateCombatHud('Guardian ফিরে এসেছে · Ready to practice');
 }
 
 
@@ -897,9 +904,20 @@ function updateHeldEquipment(item=equippedItem){
  }
 }
 function inventoryWeight(items){return items.reduce((n,x)=>n+x.qty*x.weight,0);}
+function selectInventoryItem(id,kind){
+ selectedInventory={id,kind};
+ document.querySelectorAll('.invItem').forEach(b=>{
+  const active=b.dataset.itemId===id&&b.dataset.kind===kind;
+  b.style.outline=active?'2px solid #f5d36b':'';
+  b.setAttribute('aria-pressed',active?'true':'false');
+ });
+ const item=selectedItem();
+ const hint=document.getElementById('equipStatus');
+ if(hint)hint.textContent='Selected: '+(item?item.name:'None')+' · '+(item?item.type.toUpperCase():'');
+}
 function renderInventory(){
  const itemArt={starter_axe:['🪓','AXE'],starter_blade:['⚔️','BLADE'],pickaxe:['⛏️','PICK'],berry:['🫐','BERRY'],small_potion:['🧪','POTION'],wood:['🪵','WOOD'],stone:['🪨','STONE'],fiber:['🌿','FIBER']};
- const draw=(id,items,kind)=>{const el=document.getElementById(id);el.innerHTML='';items.forEach(item=>{const b=document.createElement('button');b.className='invItem';b.draggable=true;b.dataset.itemId=item.id;b.dataset.kind=kind;const art=itemArt[item.id]||['◆',(item.name||item.id).slice(0,7).toUpperCase()];b.innerHTML=`<span class="invMark" aria-hidden="true">${art[0]}</span><span><span class="invShort">${art[1]}</span><small>${item.type.toUpperCase()} · ×${item.qty}</small></span>`;if(selectedInventory&&selectedInventory.id===item.id&&selectedInventory.kind===kind)b.style.outline='2px solid #f5d36b';b.addEventListener('click',()=>{selectedInventory={id:item.id,kind};renderInventory();});b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',JSON.stringify({id:item.id,kind}));});el.appendChild(b);});if(!items.length)el.textContent='Empty';};
+ const draw=(id,items,kind)=>{const el=document.getElementById(id);el.innerHTML='';items.forEach(item=>{const b=document.createElement('button');b.className='invItem';b.draggable=true;b.dataset.itemId=item.id;b.dataset.kind=kind;const art=itemArt[item.id]||['◆',(item.name||item.id).slice(0,7).toUpperCase()];b.innerHTML=`<span class="invMark" aria-hidden="true">${art[0]}</span><span><span class="invShort">${art[1]}</span><small>${item.type.toUpperCase()} · ×${item.qty}</small></span>`;if(selectedInventory&&selectedInventory.id===item.id&&selectedInventory.kind===kind)b.style.outline='2px solid #f5d36b';b.addEventListener('click',()=>selectInventoryItem(item.id,kind));b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',JSON.stringify({id:item.id,kind}));});el.appendChild(b);});if(!items.length)el.textContent='Empty';};
  draw('mainItems',mainInventory,'main');draw('backpackItems',backpack,'backpack');
  document.getElementById('mainCount').textContent=`(${mainInventory.length}/24)`;
  document.getElementById('backpackCount').textContent=`(${backpack.length}/24 · ${inventoryWeight(backpack)} wt)`;
@@ -1296,6 +1314,19 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  if(dist>.8){const speed=Math.min(4.8,dist*2.2);moveAvoid(cat,vx/dist*speed*dt,vz/dist*speed*dt,.42);}
  cat.position.y=hillHeight(cat.position.x,cat.position.z);
  if(dist>.25)cat.rotation.y=Math.atan2(vx,vz);
+ // Cat locomotion: four articulated legs, body bounce and tail sway follow actual travel.
+ const catTravel=Math.hypot(cat.position.x-catPrevX,cat.position.z-catPrevZ)/Math.max(dt,.001);
+ catPrevX=cat.position.x;catPrevZ=cat.position.z;
+ if(catTravel>.12){
+  catWalkPhase+=dt*Math.min(13,catTravel*2.4);
+  catLegs.forEach((l,i)=>{const phase=catWalkPhase+((i===0||i===3)?0:Math.PI);l.mesh.rotation.x=Math.sin(phase)*.48;});
+  body.position.y=.48+Math.abs(Math.sin(catWalkPhase*2))*.055;
+  tail.rotation.z=Math.sin(catWalkPhase*.65)*.28;
+ }else{
+  catLegs.forEach(l=>l.mesh.rotation.x*=Math.exp(-10*dt));
+  body.position.y+=(.48-body.position.y)*(1-Math.exp(-8*dt));
+  tail.rotation.z=Math.sin(clock.elapsedTime*2.1)*.08;
+ }
  // Light autonomous wandering. Creatures stay near their native biome and use the same obstacle-avoidance steering.
  // Combat cooldown, companion assist and gentle guardian practice AI.
  attackCooldown=Math.max(0,attackCooldown-dt);
@@ -1308,6 +1339,21 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
    guardian.position.y=hillHeight(guardian.position.x,guardian.position.z);
    guardian.rotation.y=Math.atan2(gx,gz);
   }
+  const guardianMoving=gd>2.8&&gd<16;
+  if(guardianMoving){
+   guardianWalkPhase+=dt*5.2;
+   guardianLegs[0].rotation.x=Math.sin(guardianWalkPhase)*.48;
+   guardianLegs[1].rotation.x=-Math.sin(guardianWalkPhase)*.48;
+   guardianArms[0].rotation.x=-Math.sin(guardianWalkPhase)*.38;
+   guardianArms[1].rotation.x=Math.sin(guardianWalkPhase)*.38;
+   guardianBody.position.y=1.75+Math.abs(Math.sin(guardianWalkPhase*2))*.045;
+  }else{
+   guardianLegs.forEach(p=>p.rotation.x*=Math.exp(-8*dt));
+   guardianArms.forEach(p=>p.rotation.x*=Math.exp(-8*dt));
+   guardianBody.position.y+=(1.75-guardianBody.position.y)*(1-Math.exp(-8*dt));
+  }
+  guardianTail.rotation.z=Math.sin(clock.elapsedTime*1.8)*.13;
+  guardianHead.rotation.x=guardianMoving?Math.sin(guardianWalkPhase)*.045:Math.sin(clock.elapsedTime*1.4)*.025;
   guardian.userData.attackClock+=dt;
   if(gd<2.35 && guardian.userData.attackClock>2.2){
    guardian.userData.attackClock=0;
@@ -1326,6 +1372,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
     const petStep=Math.min(3.2*dt,petDist-1.5);
     moveAvoid(cat,petDx/(petDist||1)*petStep,petDz/(petDist||1)*petStep,.42);
     cat.position.y=hillHeight(cat.position.x,cat.position.z);
+    cat.rotation.y=Math.atan2(petDx,petDz);
    }else{
     combatTime+=dt;
     if(combatTime>1.35){
@@ -1333,7 +1380,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
      guardian.userData.hp=Math.max(0,guardian.userData.hp-9);
      guardian.userData.flash=.12;
      updateCombatHud(guardian.userData.hp===0?'Companion assist · Guardian defeated':'Companion is assisting!');
-     if(guardian.userData.hp===0){guardian.userData.alive=false;guardian.visible=false;}
+     if(guardian.userData.hp===0){guardian.userData.alive=false;guardian.userData.respawnAt=clock.elapsedTime+15;guardian.visible=false;}
     }
    }
   }
@@ -1341,8 +1388,8 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
    guardian.userData.flash-=dt;
    if(guardian.userData.flash<=0)guardianBody.material=guardianMat;
   }
- }else if(guardian.position.distanceTo(player.position)>12){
-  // Keep the practice target available for another short training round.
+ }else if(guardian.userData.respawnAt>0&&clock.elapsedTime>=guardian.userData.respawnAt){
+  // Respawn only on a fixed timer at the original training point, never when the player approaches.
   resetGuardian();
  }
  let nearby=[];
