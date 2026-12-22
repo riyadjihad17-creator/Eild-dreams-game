@@ -429,18 +429,24 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
 <div id="toast"></div>
 
 <script>
-/* WILD DREAMS diagnostic: show the first runtime error instead of a silent empty world. */
+/* WILD DREAMS diagnostic: report runtime errors without blocking game controls. */
 (function(){
  function showGameError(message){
-  if(document.getElementById('gameErrorNotice')) return;
-  const box=document.createElement('div');
-  box.id='gameErrorNotice';
-  box.style.cssText='position:fixed;inset:12px;z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:#102b38f2;color:#fff;border:2px solid #e8a34a;border-radius:16px;font:15px system-ui;text-align:center;overflow:auto;';
-  const card=document.createElement('div');
-  const title=document.createElement('h2');title.textContent='WILD DREAMS: 3D World চালু হতে সমস্যা হয়েছে';
-  const msg=document.createElement('pre');msg.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font-size:12px;color:#ffe0a8;max-width:80vw';msg.textContent=String(message||'Unknown error').slice(0,900);
-  const tip=document.createElement('p');tip.textContent='এই স্ক্রিনশটটি পাঠাও, তাহলে কোন কোডে সমস্যা হচ্ছে বুঝে ঠিক করতে পারব।';
-  card.append(title,msg,tip);box.appendChild(card);document.body.appendChild(box);
+  let box=document.getElementById('gameErrorNotice');
+  if(!box){
+   box=document.createElement('section');box.id='gameErrorNotice';
+   box.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:10000;display:block;max-height:30vh;overflow:auto;padding:10px 12px;box-sizing:border-box;background:#102b38f2;color:#fff;border:2px solid #e8a34a;border-radius:12px;font:13px/1.4 system-ui;text-align:left;pointer-events:none;';
+   const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:auto;';
+   const title=document.createElement('strong');title.textContent='WILD DREAMS · ERROR REPORT';
+   const close=document.createElement('button');close.type='button';close.textContent='বন্ধ করো ✕';close.style.cssText='padding:7px 10px;border:0;border-radius:8px;background:#e8a34a;color:#102b38;font-weight:700;';
+   close.addEventListener('click',()=>box.remove());
+   head.append(title,close);
+   const msg=document.createElement('pre');msg.id='gameErrorMessage';msg.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;font-size:11px;color:#ffe0a8;margin:7px 0 0;pointer-events:auto;';
+   const tip=document.createElement('div');tip.textContent='এই error-টি স্ক্রিনশট করে পাঠাও।';tip.style.cssText='font-size:11px;margin-top:5px;pointer-events:auto;';
+   box.append(head,msg,tip);document.body.appendChild(box);
+  }
+  const msg=box.querySelector('#gameErrorMessage');
+  if(msg)msg.textContent=String(message||'Unknown error').slice(0,900);
  }
  window.addEventListener('error',function(e){showGameError((e.message||'Script error')+' | '+(e.filename||'')+':'+(e.lineno||''));});
  window.addEventListener('unhandledrejection',function(e){showGameError('Promise error: '+(e.reason&&e.reason.message||e.reason||'Unknown'));});
