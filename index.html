@@ -1111,18 +1111,76 @@ function buildBase(){
   if(bag.wood<3||bag.stone<3){toast('Base বানাতে 3 Wood + 3 Stone লাগবে');return;}
   bag.wood-=3;bag.stone-=3;baseLevel=1;
   baseGroup=new THREE.Group();baseGroup.position.set(player.position.x,hillHeight(player.position.x,player.position.z),player.position.z);
-  const floor=new THREE.Mesh(new THREE.BoxGeometry(7,.25,7),mat(0x8b7658));floor.position.y=.15;baseGroup.add(floor);
-  const posts=[[ -3,.0,-3],[3,0,-3],[-3,0,3],[3,0,3]];
-  for(const p of posts){const post=new THREE.Mesh(new THREE.BoxGeometry(.28,2.6,.28),barkMat);post.position.set(p[0],1.45,p[2]);baseGroup.add(post);}
-  const roof=new THREE.Mesh(new THREE.BoxGeometry(7.4,.3,7.4),mat(0x66513a));roof.position.y=2.9;baseGroup.add(roof);
-  const banner=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.5,.12),mat(0x4d8a72));banner.position.set(0,1.6,3.7);baseGroup.add(banner);
+  const wood=mat(0x70452b),trim=mat(0x3f2b20),plaster=mat(0xd1c5a4),roofMat=mat(0x384b43),roofEdge=mat(0x26372f),glass=new THREE.MeshStandardMaterial({color:0x83c9d5,roughness:.18,metalness:.15,transparent:true,opacity:.62}),stone=mat(0x77736a);
+  function part(geo,material,x,y,z,rz=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.z=rz;m.castShadow=true;m.receiveShadow=true;baseGroup.add(m);return m;}
+  // raised stone foundation and warm timber floor
+  part(new THREE.BoxGeometry(8.8,.38,8.8),stone,0,.12,0);
+  part(new THREE.BoxGeometry(8.35,.16,8.35),wood,0,.39,0);
+  for(let i=-3;i<=3;i++){const plank=part(new THREE.BoxGeometry(.035,.018,8.2),trim,i*.55,.485,0);plank.material=trim;}
+  // timber frame and plaster walls; front wall leaves a real doorway opening
+  const H=3.15,W=8,wallY=2.05;
+  part(new THREE.BoxGeometry(W,H,.22),plaster,0,wallY,-4);
+  part(new THREE.BoxGeometry(.22,H,2.55),plaster,-4,wallY,0);
+  part(new THREE.BoxGeometry(.22,H,2.55),plaster,4,wallY,0);
+  // side windows: glass, thick wooden frame and cross bars
+  for(const x of [-4.02,4.02]){
+   const side=x<0?-1:1;
+   part(new THREE.BoxGeometry(.08,1.22,1.55),glass,x,2.25,0);
+   for(const z of [-.82,.82])part(new THREE.BoxGeometry(.16,1.48,.13),trim,x,2.25,z);
+   for(const y of [1.52,2.98])part(new THREE.BoxGeometry(.16,.13,1.75),wood,x,y,0);
+   part(new THREE.BoxGeometry(.12,1.2,.1),wood,x,2.25,0);
+   part(new THREE.BoxGeometry(.14,.1,1.6),wood,x,2.25,0);
+  }
+  // front facade with centered door opening
+  part(new THREE.BoxGeometry(2.45,H,.22),plaster,-2.78,wallY,4);
+  part(new THREE.BoxGeometry(2.45,H,.22),plaster,2.78,wallY,4);
+  part(new THREE.BoxGeometry(3.1,.48,.22),plaster,0,3.38,4);
+  // rear and front corner timber posts
+  for(const x of [-4,4])for(const z of [-4,4])part(new THREE.BoxGeometry(.28,3.55,.28),wood,x,2.15,z);
+  // door frame and a wooden door leaf, visibly set inside the opening
+  for(const x of [-.82,.82])part(new THREE.BoxGeometry(.18,2.75,.24),trim,x,1.88,4.05);
+  part(new THREE.BoxGeometry(1.72,.18,.25),trim,0,3.25,4.05);
+  part(new THREE.BoxGeometry(1.42,2.48,.14),wood,0,1.78,4.12);
+  for(let y=.65;y<2.9;y+=.52)part(new THREE.BoxGeometry(1.28,.045,.035),trim,0,y,4.205);
+  part(new THREE.SphereGeometry(.09,10,8),mat(0xe0b85b),.52,1.8,4.25);
+  // front windows with blue glass and visible timber cross frames
+  for(const x of [-2.45,2.45]){
+   part(new THREE.BoxGeometry(1.25,1.18,.08),glass,x,2.25,4.13);
+   for(const xx of [x-.68,x+.68])part(new THREE.BoxGeometry(.13,1.48,.17),trim,xx,2.25,4.17);
+   for(const y of [1.5,3.0])part(new THREE.BoxGeometry(1.48,.13,.17),trim,x,y,4.17);
+   part(new THREE.BoxGeometry(.1,1.28,.12),wood,x,2.25,4.2);
+   part(new THREE.BoxGeometry(1.35,.1,.12),wood,x,2.25,4.2);
+   part(new THREE.BoxGeometry(1.75,.16,.42),wood,x,1.48,4.25);
+  }
+  // pitched two-sided roof with visible eaves and ridge beam
+  part(new THREE.BoxGeometry(4.85,.24,9.25),roofMat,-2.12,4.05,0,-.48);
+  part(new THREE.BoxGeometry(4.85,.24,9.25),roofMat,2.12,4.05,0,.48);
+  part(new THREE.BoxGeometry(.22,.3,9.45),roofEdge,0,5.18,0);
+  for(const z of [-4.55,4.55]){part(new THREE.BoxGeometry(9.2,.18,.2),roofEdge,0,3.68,z);}
+  // small porch, steps and warm entrance lamp
+  part(new THREE.BoxGeometry(3.7,.22,1.45),wood,0,.36,4.9);
+  part(new THREE.BoxGeometry(2.7,.18,.72),stone,0,.17,5.75);
+  part(new THREE.BoxGeometry(.2,.65,.2),trim,-1.55,3.15,4.32);
+  part(new THREE.BoxGeometry(.2,.65,.2),trim,1.55,3.15,4.32);
+  part(new THREE.BoxGeometry(.7,.13,.5),wood,0,3.55,4.32);
+  const lamp=new THREE.PointLight(0xffc477,.45,8);lamp.position.set(0,2.65,4.55);baseGroup.add(lamp);
+  // decorative roof beams and foundation corner stones
+  for(const x of [-3.8,3.8])for(const z of [-3.8,3.8])part(new THREE.BoxGeometry(.5,.32,.5),stone,x,.42,z);
   baseGroup.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(baseGroup);
-  questStep=Math.max(questStep,3);addXP(35);toast('First Base built!');
+  questStep=Math.max(questStep,3);addXP(35);toast('Woodland House built!');
  }else{
   if(bag.wood<4||bag.stone<3){toast('Upgrade-এর জন্য 4 Wood + 3 Stone লাগবে');return;}
   bag.wood-=4;bag.stone-=3;baseLevel++;addXP(25);
-  const extra=new THREE.Mesh(new THREE.BoxGeometry(1.1,.9,1.1),mat(0x987b50));extra.position.set((baseLevel%2?2:-2),3.35,0);baseGroup.add(extra);
-  toast(`Base upgraded to Level ${baseLevel}`);
+  // Upgrades add a second-storey balcony and stronger roof trim instead of floating blocks.
+  if(baseLevel===2){
+   const balcony=new THREE.Mesh(new THREE.BoxGeometry(5.8,.2,1.5),mat(0x805333));balcony.position.set(0,3.35,4.9);baseGroup.add(balcony);
+   for(const x of [-2.7,0,2.7]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.12,.9,.12),mat(0x55351f));rail.position.set(x,3.85,5.5);baseGroup.add(rail);}
+   const topRail=new THREE.Mesh(new THREE.BoxGeometry(5.6,.12,.12),mat(0x55351f));topRail.position.set(0,4.28,5.5);baseGroup.add(topRail);
+  }else{
+   const trimBand=new THREE.Mesh(new THREE.BoxGeometry(8.9,.18,8.9),mat(0x5c3925));trimBand.position.y=3.55;baseGroup.add(trimBand);
+   const chimney=new THREE.Mesh(new THREE.BoxGeometry(.8,1.5,.8),mat(0x77716a));chimney.position.set(2.7,4.35,-2.7);baseGroup.add(chimney);
+  }
+  toast(`House upgraded to Level ${baseLevel}`);
  }
  updateSystemsUI();
 }
