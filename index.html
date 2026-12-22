@@ -103,6 +103,27 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;fon
 .wdMapRegion:focus-visible{outline:3px solid #e7efb2;outline-offset:2px}
 #wdSpawnGrid .wdMapRegion{appearance:none;width:100%;min-height:68px}
 #wdSpawnGrid .wdMapRegion.selected:after{content:"✓ SELECTED";font-size:9px;display:block;margin-left:5px;color:#f4f2c5}
+#wdSpawnGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;min-height:0}
+#wdSpawnGrid .wdMapRegion{appearance:none;position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:7px;width:100%;min-width:0;min-height:0;padding:7px;border:1px solid #ffffff2c;border-radius:13px;background:#102b30;overflow:hidden;text-align:left;box-shadow:0 5px 12px #0004}
+.wdScene{height:68px;min-height:68px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:8px;background:linear-gradient(180deg,#83c4d1 0%,#d3e2c5 58%,#476a4a 59%,#254b3b 100%)}
+.wdScene:before{content:"";position:absolute;left:-10%;right:-10%;bottom:0;height:37%;background:linear-gradient(165deg,transparent 0 25%,#315d43 26% 100%);clip-path:polygon(0 65%,28% 10%,48% 58%,72% 0,100% 65%,100% 100%,0 100%)}
+.wdSceneMark{position:absolute;right:7px;top:5px;font-size:12px;opacity:.9}
+.wdSceneArt{position:relative;z-index:1;font-size:34px;line-height:1;filter:drop-shadow(0 3px 2px #0005)}
+.wdSceneAccent{position:absolute;z-index:2;left:8px;bottom:3px;font-size:17px;filter:drop-shadow(0 2px 2px #0008)}
+.wdSceneLabel{font-size:10px;letter-spacing:.8px;font-weight:900;text-align:center;color:#eef6ed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wdSpawnGrid .wdMapRegion.selected{transform:translateY(-4px) scale(1.035);border:2px solid #e7efb2;box-shadow:0 10px 22px #0009,0 0 0 2px #d9e8aa55;filter:brightness(1.16);z-index:2}
+#wdSpawnGrid .wdMapRegion.selected:after{content:"✓";position:absolute;right:11px;top:11px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#e7efb2;color:#173329;font-size:12px;font-weight:1000}
+#wdSpawnGrid .snow .wdScene{background:linear-gradient(180deg,#9ed9ec 0%,#e8f5f7 58%,#c9e1e7 59%,#789ca9 100%)}
+#wdSpawnGrid .snow .wdScene:before{background:#f2fbff;clip-path:polygon(0 85%,30% 5%,47% 63%,69% 0,100% 83%,100% 100%,0 100%)}
+#wdSpawnGrid .forest .wdScene{background:linear-gradient(180deg,#9bd3bf 0%,#d4e4ac 60%,#4e8958 61%,#1d553f 100%)}
+#wdSpawnGrid .desert .wdScene{background:linear-gradient(180deg,#f5c77e 0%,#f8dfa4 58%,#d9a65b 59%,#a66c3d 100%)}
+#wdSpawnGrid .desert .wdScene:before{background:#bd8849;clip-path:polygon(0 50%,28% 18%,55% 56%,77% 8%,100% 49%,100% 100%,0 100%)}
+#wdSpawnGrid .volcano .wdScene{background:linear-gradient(180deg,#6b8290 0%,#c18b6a 58%,#533e3c 59%,#261f28 100%)}
+#wdSpawnGrid .volcano .wdScene:before{background:#392b32;clip-path:polygon(0 100%,28% 58%,50% 4%,75% 60%,100% 100%)}
+#wdSpawnGrid .island .wdScene{background:linear-gradient(180deg,#83d4e6 0%,#d3f0d7 57%,#2e9cb0 58%,#12617b 100%)}
+#wdSpawnGrid .island .wdScene:before{background:#e4c98e;clip-path:polygon(0 85%,24% 70%,50% 55%,75% 70%,100% 85%,100% 100%,0 100%)}
+@media(max-width:480px){#wdSpawnGrid{gap:7px;padding:8px}#wdSpawnGrid .wdMapRegion{padding:5px}.wdScene{height:59px;min-height:59px}.wdSceneArt{font-size:29px}.wdSceneLabel{font-size:9px}}
+
 
 .wdMapRegion.forest{background:#497448aa}.wdMapRegion.snow{background:#7cabb0aa}.wdMapRegion.desert{background:#b58c4aaa}.wdMapRegion.volcano{background:#66514eaa}.wdMapRegion.island{background:#397b6aaa}
 .wdClose{display:block;width:100%;margin-top:16px;padding:13px;border:1px solid #ffffff44;border-radius:12px;background:#d8e6c2;color:#142820;font-weight:900}
@@ -145,15 +166,42 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
   <h2 class="wdOverlayTitle">CHOOSE SPAWN LOCATION</h2>
   <div class="wdOverlaySub">একটি জায়গায় চাপ দাও। নির্বাচিত জায়গাটি উজ্জ্বল হয়ে উঁচু দেখাবে।</div>
   <div class="wdMapGrid" id="wdSpawnGrid">
-   <button type="button" class="wdMapRegion snow" data-spawn="snow" aria-pressed="false">❄ SNOW</button>
-   <button type="button" class="wdMapRegion forest" data-spawn="forest" aria-pressed="false">🌲 FOREST</button>
-   <button type="button" class="wdMapRegion desert" data-spawn="desert" aria-pressed="false">DESERT</button>
-   <button type="button" class="wdMapRegion volcano" data-spawn="volcano" aria-pressed="false">VOLCANO</button>
-   <button type="button" class="wdMapRegion forest selected" data-spawn="start" aria-pressed="true">✦ START AREA</button>
-   <button type="button" class="wdMapRegion island" data-spawn="island" aria-pressed="false">ISLAND</button>
-   <button type="button" class="wdMapRegion island" data-spawn="coast" aria-pressed="false">COAST</button>
-   <button type="button" class="wdMapRegion forest" data-spawn="highlands" aria-pressed="false">HIGHLANDS</button>
-   <button type="button" class="wdMapRegion island" data-spawn="ocean" aria-pressed="false">OCEAN EDGE</button>
+   <button type="button" class="wdMapRegion snow" data-spawn="snow" aria-label="Spawn at SNOW" aria-pressed="false">
+    <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">❄</span><span class="wdSceneArt">🏔️</span><span class="wdSceneAccent">🌲</span></span>
+    <span class="wdSceneLabel">SNOW</span>
+   </button>
+   <button type="button" class="wdMapRegion forest" data-spawn="forest" aria-label="Spawn at FOREST" aria-pressed="false">
+    <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">☀</span><span class="wdSceneArt">🌲</span><span class="wdSceneAccent">🌳</span></span>
+    <span class="wdSceneLabel">FOREST</span>
+   </button>
+   <button type="button" class="wdMapRegion desert" data-spawn="desert" aria-label="Spawn at DESERT" aria-pressed="false">
+    <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">☀</span><span class="wdSceneArt">🌵</span><span class="wdSceneAccent">⛰️</span></span>
+    <span class="wdSceneLabel">DESERT</span>
+   </button>
+   <button type="button" class="wdMapRegion volcano" data-spawn="volcano" aria-label="Spawn at VOLCANO" aria-pressed="false">
+    <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">☁</span><span class="wdSceneArt">🌋</span><span class="wdSceneAccent">🔥</span></span>
+    <span class="wdSceneLabel">VOLCANO</span>
+   </button>
+   <button type="button" class="wdMapRegion forest selected" data-spawn="start" aria-label="Spawn at START" aria-pressed="true">
+    <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">✦</span><span class="wdSceneArt">🏕️</span><span class="wdSceneAccent">🌲</span></span>
+    <span class="wdSceneLabel">START</span>
+   </button>
+   <button type="button" class="wdMapRegion island" data-spawn="island" aria-label="Spawn at ISLAND" aria-pressed="false">
+    <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">☀</span><span class="wdSceneArt">🏝️</span><span class="wdSceneAccent">🌊</span></span>
+    <span class="wdSceneLabel">ISLAND</span>
+   </button>
+   <button type="button" class="wdMapRegion island" data-spawn="coast" aria-label="Spawn at COAST" aria-pressed="false">
+    <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">☀</span><span class="wdSceneArt">🌴</span><span class="wdSceneAccent">🌊</span></span>
+    <span class="wdSceneLabel">COAST</span>
+   </button>
+   <button type="button" class="wdMapRegion forest" data-spawn="highlands" aria-label="Spawn at HIGHLANDS" aria-pressed="false">
+    <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">☁</span><span class="wdSceneArt">⛰️</span><span class="wdSceneAccent">🌲</span></span>
+    <span class="wdSceneLabel">HIGHLANDS</span>
+   </button>
+   <button type="button" class="wdMapRegion island" data-spawn="ocean" aria-label="Spawn at OCEAN" aria-pressed="false">
+    <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">☀</span><span class="wdSceneArt">🌊</span><span class="wdSceneAccent">⛵</span></span>
+    <span class="wdSceneLabel">OCEAN</span>
+   </button>
   </div>
   <div class="wdOverlaySub" id="wdSpawnChoice" style="margin-top:12px">Selected: START AREA</div>
   <button class="wdClose" id="wdConfirmSpawn" type="button">CONFIRM LOCATION · GENERATE WORLD</button>
