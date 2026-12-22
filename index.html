@@ -897,15 +897,20 @@ function updateHeldEquipment(item=equippedItem){
  const metal=mat(0x9aa8b1),wood=mat(0x80512d),glow=mat(0x66d6c9);
  const id=(item.id||'').toLowerCase(),name=(item.name||'').toLowerCase();
  const make=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;heldItemGroup.add(o);return o;};
- if(id.includes('axe')||name.includes('axe')){
-  make(new THREE.CylinderGeometry(.055,.07,.9,8),wood,0,.3,0,0,0,-.12);
-  make(new THREE.BoxGeometry(.16,.5,.18),metal,.12,.63,0,0,0,-.25);
-  make(new THREE.BoxGeometry(.25,.18,.2),metal,.2,.8,0,0,0,-.25);
- }else if(id.includes('pickaxe')||name.includes('pick')){
-  make(new THREE.CylinderGeometry(.055,.07,1.05,8),wood,0,.35,0,0,0,-.12);
-  make(new THREE.BoxGeometry(.72,.13,.16),metal,0,.83,0);
-  make(new THREE.ConeGeometry(.12,.38,6),metal,-.42,.83,0,0,0,Math.PI/2);
-  make(new THREE.ConeGeometry(.12,.38,6),metal,.42,.83,0,0,0,-Math.PI/2);
+ if(id.includes('pickaxe')||name.includes('pickaxe')||name.includes('pick')){
+  // Distinct mining tool: long cross-head with two tapered steel points.
+  make(new THREE.CylinderGeometry(.052,.072,1.12,9),wood,0,.34,0,0,0,-.08);
+  make(new THREE.BoxGeometry(.66,.15,.18),metal,0,.82,0);
+  make(new THREE.ConeGeometry(.105,.48,7),metal,-.53,.82,0,0,0,Math.PI/2);
+  make(new THREE.ConeGeometry(.105,.48,7),metal,.53,.82,0,0,0,-Math.PI/2);
+  make(new THREE.TorusGeometry(.075,.025,6,10),mat(0x614126),0,.18,0);
+ }else if(id.includes('axe')||name.includes('axe')){
+  // Distinct woodcutting axe: compact haft and a broad curved-looking blade.
+  make(new THREE.CylinderGeometry(.06,.075,.92,9),wood,0,.31,0,0,0,-.1);
+  make(new THREE.BoxGeometry(.14,.38,.18),metal,.1,.62,0,0,0,-.18);
+  make(new THREE.BoxGeometry(.34,.27,.13),metal,.25,.73,0,0,0,-.12);
+  make(new THREE.ConeGeometry(.16,.22,7),metal,.38,.73,0,0,Math.PI/2,-.12);
+  make(new THREE.BoxGeometry(.1,.12,.2),mat(0x65727a),.08,.62,.02);
  }else if(id.includes('blade')||id.includes('sword')||item.type==='weapon'){
   make(new THREE.CylinderGeometry(.045,.055,.32,8),wood,0,.12,0);
   make(new THREE.BoxGeometry(.42,.09,.12),metal,0,.34,0);
