@@ -182,8 +182,6 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
  <div class="wdLogo">WILD<br>DREAMS</div>
  <div class="wdSub">EXPLORE · SURVIVE · DISCOVER</div>
  <div class="wdDivider"></div>
- <div id="wdLoadText">READY TO EXPLORE · PRESS START GAME</div>
- <div class="wdLoadTrack" id="wdLoadTrack" style="display:none"><div class="wdLoadFill"></div></div>
  <button id="wdStart" type="button" style="display:block;visibility:visible;opacity:1">START GAME&nbsp; ▶</button>
  <div id="wdMenuActions">
   <button class="wdMenuBtn" id="wdWorldMap" type="button">⌖ &nbsp; WORLD MAP</button>
@@ -216,9 +214,9 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
     <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">☁</span><span class="wdSceneArt">🌋</span><span class="wdSceneAccent">🔥</span></span>
     <span class="wdSceneLabel">VOLCANO</span>
    </button>
-   <button type="button" class="wdMapRegion forest selected" data-spawn="start" aria-label="Spawn at START" aria-pressed="true">
+   <button type="button" class="wdMapRegion forest" data-spawn="start" aria-label="Spawn at CAMP" aria-pressed="false">
     <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">✦</span><span class="wdSceneArt">🏕️</span><span class="wdSceneAccent">🌲</span></span>
-    <span class="wdSceneLabel">START</span>
+    <span class="wdSceneLabel">CAMP</span>
    </button>
    <button type="button" class="wdMapRegion island" data-spawn="island" aria-label="Spawn at ISLAND" aria-pressed="false">
     <span class="wdScene" aria-hidden="true"><span class="wdSceneMark">☀</span><span class="wdSceneArt">🏝️</span><span class="wdSceneAccent">🌊</span></span>
@@ -237,7 +235,7 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
     <span class="wdSceneLabel">OCEAN</span>
    </button>
   </div>
-  <div class="wdOverlaySub" id="wdSpawnChoice" style="margin-top:12px">✦ SELECTED · START</div>
+  <div class="wdOverlaySub" id="wdSpawnChoice" style="margin-top:12px">একটি লোকেশন সিলেক্ট করো</div>
   <button class="wdClose" id="wdConfirmSpawn" type="button">CONFIRM LOCATION · GENERATE WORLD</button>
   <button class="wdClose" data-wd-close="wdMapOverlay" style="background:#ffffff14;color:#f2f6f3">BACK TO MENU</button>
  </div>
@@ -1112,8 +1110,6 @@ if(wdQualityButton)wdQualityButton.addEventListener('click',()=>{
  renderer.setSize(innerWidth,innerHeight);
 });
 if(wdIntro&&wdStart){
- wdLoadText.textContent='READY TO EXPLORE · PRESS START GAME';
- wdLoadTrack.style.display='none';
  wdStart.style.display='block';
  wdStart.disabled=false;
  const spawnLocations={
@@ -1127,7 +1123,7 @@ if(wdIntro&&wdStart){
   highlands:{x:32,z:-36,label:'HIGHLANDS'},
   ocean:{x:48,z:52,label:'OCEAN EDGE'}
  };
- let selectedSpawn='start';
+ let selectedSpawn=null;
  const mapOverlay=document.getElementById('wdMapOverlay');
  const spawnChoice=document.getElementById('wdSpawnChoice');
  const confirmSpawn=document.getElementById('wdConfirmSpawn');
@@ -1139,13 +1135,19 @@ if(wdIntro&&wdStart){
    el.classList.toggle('selected',active);
    el.setAttribute('aria-pressed',active?'true':'false');
   });
-  if(spawnChoice)spawnChoice.textContent='Selected: '+spawnLocations[id].label;
+  if(spawnChoice)spawnChoice.textContent='✦ SELECTED · '+spawnLocations[id].label;
+   if(confirmSpawn)confirmSpawn.disabled=false;
  };
  document.querySelectorAll('#wdSpawnGrid [data-spawn]').forEach(el=>el.addEventListener('click',()=>selectSpawn(el.dataset.spawn)));
  const openSpawnPicker=()=>{
-  selectSpawn('start');
-  if(mapOverlay)mapOverlay.style.display='flex';
- };
+   selectedSpawn=null;
+   document.querySelectorAll('#wdSpawnGrid [data-spawn]').forEach(el=>{
+    el.classList.remove('selected'); el.setAttribute('aria-pressed','false');
+   });
+   if(spawnChoice)spawnChoice.textContent='একটি লোকেশন সিলেক্ট করো';
+   if(confirmSpawn){confirmSpawn.disabled=true;confirmSpawn.textContent='SELECT A LOCATION FIRST';}
+   if(mapOverlay)mapOverlay.style.display='flex';
+  };
  wdStart.addEventListener('click',openSpawnPicker);
  const mapButton=document.getElementById('wdWorldMap');
  if(mapButton)mapButton.addEventListener('click',openSpawnPicker);
