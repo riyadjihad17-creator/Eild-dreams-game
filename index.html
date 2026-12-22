@@ -404,7 +404,7 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
   <div style="height:6px;background:#53616a;border-radius:6px;overflow:hidden"><div id="playerHpBar" style="height:100%;width:100%;background:#53c77a"></div></div>
   <b>Training Guardian</b> <span id="enemyHp">100</span>/100
   <div style="height:6px;background:#53616a;border-radius:6px;overflow:hidden"><div id="enemyHpBar" style="height:100%;width:100%;background:#e8a34a"></div></div>
-  <div id="combatMessage">Combat practice ready</div>
+  <div style="margin-top:5px"><b>Hunger</b> <span id="hungerText">100</span>/100</div><div style="height:6px;background:#53616a;border-radius:6px;overflow:hidden"><div id="hungerBar" style="height:100%;width:100%;background:#e6bd58"></div></div><div id="combatMessage">Combat practice ready</div>
 </div>
 <button class="ctrl" id="attack" style="position:fixed;right:22px;bottom:24px;width:78px;height:64px;z-index:5;font-size:15px">ATTACK</button>
 <button class="ctrl" id="command" style="position:fixed;right:112px;bottom:28px;width:82px;height:54px;z-index:5;font-size:12px">PET: OFF</button>
@@ -525,8 +525,8 @@ window.WD_RENDER_SCALE=wdPixelRatio;
 window.WD_ENGINE_STAGE='RENDERER_READY';
 renderer.domElement.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:1;';
 document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdff3ff,0x536044,2));
-const sun=new THREE.DirectionalLight(0xfff1d6,2.2); sun.position.set(-25,45,20); sun.castShadow=renderer.shadowMap.enabled; sun.shadow.mapSize.set(window.WD_GRAPHICS_PROFILE==='HIGH'?1024:512,window.WD_GRAPHICS_PROFILE==='HIGH'?1024:512); sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xdff3ff,0x536044,1.05));
+const sun=new THREE.DirectionalLight(0xfff1d6,1.15); sun.position.set(-25,45,20); sun.castShadow=renderer.shadowMap.enabled; sun.shadow.mapSize.set(window.WD_GRAPHICS_PROFILE==='HIGH'?1024:512,window.WD_GRAPHICS_PROFILE==='HIGH'?1024:512); sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:.02});
 const groundMat=new THREE.MeshStandardMaterial({color:0x557b3e,roughness:1,side:THREE.DoubleSide}), roadMat=mat(0x9a8b70), rockMat=mat(0x777b7b), barkMat=mat(0x65452b), leafMat=mat(0x285b35), skinMat=mat(0xd6a477), shirtMat=mat(0x315b9a), pantsMat=mat(0x28313d), catMat=mat(0xc9a36b);
 window.WD_ENGINE_STAGE='WORLD_BUILDING';
@@ -581,7 +581,7 @@ const volcanoRim=new THREE.Mesh(new THREE.TorusGeometry(4.2,.72,8,28),new THREE.
 const lava=new THREE.Mesh(new THREE.CircleGeometry(3.75,28),new THREE.MeshBasicMaterial({color:0xff4b08}));lava.rotation.x=-Math.PI/2;lava.position.y=25.9;volcano.add(lava);
 const lavaCore=new THREE.Mesh(new THREE.CircleGeometry(2.35,24),new THREE.MeshBasicMaterial({color:0xffc12c}));lavaCore.rotation.x=-Math.PI/2;lavaCore.position.y=25.94;volcano.add(lavaCore);
 const eruptionGlow=new THREE.Mesh(new THREE.ConeGeometry(1.35,5.5,10),new THREE.MeshBasicMaterial({color:0xff5a12,transparent:true,opacity:.72}));eruptionGlow.position.y=29.2;volcano.add(eruptionGlow);
-const volcanoLight=new THREE.PointLight(0xff5a16,2.2,38);volcanoLight.position.set(0,27,0);volcano.add(volcanoLight);
+const volcanoLight=new THREE.PointLight(0xff5a16,.65,24);volcanoLight.position.set(0,27,0);volcano.add(volcanoLight);
 // Distant ocean band and shoreline.
 const oceanMat=new THREE.MeshStandardMaterial({color:0x1686b5,roughness:.2,metalness:.08,transparent:true,opacity:.9});
 const ocean=new THREE.Mesh(new THREE.PlaneGeometry(220,55),oceanMat);
@@ -667,6 +667,13 @@ for(const [x,z,s] of [[58,-57,1.2],[76,-48,1],[89,-66,1.1],[52,-78,1.3],
 for(const [x,z,s] of [[58,8,1],[72,18,1.2],[88,34,1],[54,42,.9],[96,4,1.1]])addCactus(x,z,s);
 for(const [x,z,s] of [[-62,-30,1.1],[-80,-18,1.3],[-55,-67,1.2],[-91,-48,1]])addBasalt(x,z,s);
 for(const [x,z,s] of [[-76,35,1.1],[-88,53,1.2],[-57,48,1],[72,51,1.1]])addPalm(x,z,s);
+// Extra explorable landmarks: crystal clusters, ancient ruins and cave mouths.
+function addCrystalCluster(x,z,s=1){const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const crystalMat=new THREE.MeshStandardMaterial({color:0x62b9c2,roughness:.24,metalness:.28,emissive:0x12383b,emissiveIntensity:.16});for(let i=0;i<5;i++){const h=(.8+((i*7)%5)*.22)*s,c=new THREE.Mesh(new THREE.ConeGeometry((.22+(i%2)*.08)*s,h,6),crystalMat);c.position.set(Math.sin(i*2.4)*.48*s,h*.5,Math.cos(i*2.4)*.48*s);c.rotation.z=(i%2?-.12:.12);c.castShadow=true;g.add(c);}scene.add(g);streamedWorldObjects.push({x,z,group:g,active:()=>true});}
+function addRuin(x,z,s=1){const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const stone=mat(0x77766d),moss=mat(0x536b4a);for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.BoxGeometry(.48*s,(2.2+(i%2)*.45)*s,.5*s),stone);p.position.set((i%2?1:-1)*2*s,1.1*s,(i<2?-1:1)*1.8*s);p.rotation.z=(i%2?.035:-.025);p.castShadow=true;g.add(p);}const lintel=new THREE.Mesh(new THREE.BoxGeometry(4.6*s,.42*s,.62*s),moss);lintel.position.y=2.65*s;g.add(lintel);scene.add(g);streamedWorldObjects.push({x,z,group:g,active:()=>true});}
+function addCaveMouth(x,z,s=1){const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const rock=mat(0x454846),dark=new THREE.MeshBasicMaterial({color:0x10151a});const arch=new THREE.Mesh(new THREE.TorusGeometry(1.65*s,.38*s,7,12,Math.PI),rock);arch.rotation.z=Math.PI;arch.position.y=1.55*s;g.add(arch);const opening=new THREE.Mesh(new THREE.CircleGeometry(1.42*s,12),dark);opening.position.set(0,1.35*s,-.08);g.add(opening);const ledge=new THREE.Mesh(new THREE.BoxGeometry(3.2*s,.28*s,1.1*s),rock);ledge.position.set(0,.14*s,.2*s);g.add(ledge);scene.add(g);streamedWorldObjects.push({x,z,group:g,active:()=>true});}
+for(const [x,z,s] of [[-28,-34,1],[34,-28,1.2],[64,45,.9],[-84,8,1.1]])addCrystalCluster(x,z,s);
+for(const [x,z,s] of [[-36,42,1],[43,-44,1.1],[82,48,.85]])addRuin(x,z,s);
+for(const [x,z,s] of [[-48,-35,1.15],[48,-70,1],[-88,28,.95]])addCaveMouth(x,z,s);
 // Simple region signposts help identify the currently explored biome.
 function addSign(x,z,label){const y=hillHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,1.8,6),barkMat);post.position.y=.9;g.add(post);const board=new THREE.Mesh(new THREE.BoxGeometry(2.6,.65,.14),mat(0x59452e));board.position.y=1.65;g.add(board);scene.add(g);}
 addSign(0,0,'Forest');addSign(67,-32,'Snow');addSign(70,30,'Desert');addSign(-70,-22,'Volcano');addSign(-72,40,'Island');
@@ -833,7 +840,8 @@ scene.add(guardian);
 guardian.userData={hp:100,maxHp:100,alive:true,attackClock:0,flash:0,respawnAt:0};
 let guardianWalkPhase=0,catWalkPhase=0,catPrevX=cat.position.x,catPrevZ=cat.position.z;
 
-let playerHP=100,attackCooldown=0,petCommand=false,combatTime=0;
+let playerHP=100,hunger=100,hungerClock=0,hungerDamageClock=0,attackCooldown=0,petCommand=false,combatTime=0;
+function updateHungerHud(){const t=document.getElementById('hungerText'),b=document.getElementById('hungerBar');if(t)t.textContent=Math.ceil(hunger);if(b){b.style.width=hunger+'%';b.style.background=hunger<25?'#d95b45':hunger<50?'#dba34d':'#e6bd58';}}
 const attackButton=document.getElementById('attack');
 const commandButton=document.getElementById('command');
 function updateCombatHud(message){
@@ -976,8 +984,8 @@ function useSelected(){
  if(item.type==='food'||item.type==='potion'){
   item.qty--;if(item.qty<=0){const arr=selectedInventory.kind==='main'?mainInventory:backpack;arr.splice(arr.findIndex(x=>x.id===item.id),1);selectedInventory=null;}
   if(equippedItem?.id===item.id){equippedItem=null;updateHeldEquipment();updatePlaceButton();}
-  if(item.type==='potion'){playerHP=Math.min(100,playerHP+35);updateCombatHud('Potion used · +35 HP');}else{playerHP=Math.min(100,playerHP+8);updateCombatHud('Food used · +8 HP');}
-  toast(item.type==='food'?'Fruit eaten · +8 HP':'Potion used · +35 HP');renderInventory();return;
+  if(item.type==='potion'){playerHP=Math.min(100,playerHP+35);updateCombatHud('Potion used · +35 HP');}else{playerHP=Math.min(100,playerHP+8);hunger=Math.min(100,hunger+32);updateHungerHud();updateCombatHud('খাবার খেয়েছ · ক্ষুধা কমেছে');}
+  toast(item.type==='food'?'খাবার খেয়েছ · +8 HP · +32 Hunger':'Potion used · +35 HP');renderInventory();return;
  }
  if(selectedInventory.kind==='backpack'){toast('এই Tool/Weapon ব্যবহার করতে Main Inventory-তে Transfer করো');return;}
  if(!['tool','weapon','armor'].includes(item.type)){toast('এই item সরাসরি ব্যবহারযোগ্য নয়');return;}
@@ -1407,7 +1415,8 @@ const WORLD_VIEW_RADIUS=72;
 window.WD_ENGINE_STAGE='LOOP_READY';
 function loop(){
  try{
-const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffects(dt);updateGatherPrompt(dt);if(recoveryChest&&clock.elapsedTime>recoveryChest.expires){scene.remove(recoveryChest.group);recoveryChest=null;toast('Recovery Chest-এর সময় শেষ হয়েছে');}
+const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffects(dt);updateGatherPrompt(dt);
+ hungerClock+=dt;if(hungerClock>=24){const ticks=Math.floor(hungerClock/24);hungerClock-=ticks*24;hunger=Math.max(0,hunger-ticks*2);updateHungerHud();}if(hunger<=0){hungerDamageClock+=dt;if(hungerDamageClock>=8){hungerDamageClock=0;playerHP=Math.max(0,playerHP-3);updateCombatHud('ক্ষুধার কারণে HP কমছে · খাবার খাও');if(playerHP<=0)handlePlayerDeath();}}else hungerDamageClock=0;if(recoveryChest&&clock.elapsedTime>recoveryChest.expires){scene.remove(recoveryChest.group);recoveryChest=null;toast('Recovery Chest-এর সময় শেষ হয়েছে');}
  if(clock.elapsedTime-lastWorldCull>.25){lastWorldCull=clock.elapsedTime;const r2=WORLD_VIEW_RADIUS*WORLD_VIEW_RADIUS;for(const obj of streamedWorldObjects){const dx=obj.x-player.position.x,dz=obj.z-player.position.z;obj.group.visible=dx*dx+dz*dz<=r2&&obj.active();}}
  let f=Math.max(-1,Math.min(1,-joyY+(keys.forward||keys.w||keys.arrowup?1:0)-(keys.back||keys.s||keys.arrowdown?1:0)));
  let side=Math.max(-1,Math.min(1,joyX+(keys.right||keys.d||keys.arrowright?1:0)-(keys.left||keys.a||keys.arrowleft?1:0)));
@@ -1432,7 +1441,9 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
   const angleDiff=Math.atan2(Math.sin(desiredYaw-player.rotation.y),Math.cos(desiredYaw-player.rotation.y));
   player.rotation.y+=angleDiff*(1-Math.exp(-13*dt));
  }
- const groundY=walkHeight(player.position.x,player.position.z,.52);
+ let groundY=walkHeight(player.position.x,player.position.z,.52);
+ // House roof collision: land on the actual sloped roof panels instead of falling through them.
+ if(baseGroup&&baseLevel>0){const hx=player.position.x-baseGroup.position.x,hz=player.position.z-baseGroup.position.z;if(Math.abs(hx)<4.55&&Math.abs(hz)<4.62){const roofY=baseGroup.position.y+(hx<0?4.05+Math.sin(-.48)*(hx+2.12):4.05+Math.sin(.48)*(hx-2.12))+.16;if(player.position.y>=roofY-.45)groundY=Math.max(groundY,roofY);}}
  if(!inWater&&onGround&&player.position.y-groundY>.3&&!fallTracking){fallStartY=player.position.y;fallTracking=true;onGround=false;}
  if(inWater){jumpV=0;onGround=false;player.position.y+=(-.78+Math.sin(clock.elapsedTime*2.6)*.045-player.position.y)*(1-Math.exp(-5*dt));playerBody.rotation.x=-.12+Math.sin(clock.elapsedTime*2.6)*.025;swimPhase+=dt*7;playerLegs.forEach((leg,i)=>leg.rotation.x=Math.sin(swimPhase+(i?Math.PI:0))*.72);playerArms.forEach((a,i)=>{a.arm.rotation.x=Math.sin(swimPhase+(i?Math.PI:0)+Math.PI/2)*.62;a.hand.position.y=1.06+Math.sin(swimPhase+(i?Math.PI:0))*.08;});}
  else{jumpV-=16*dt;player.position.y+=jumpV*dt;if(player.position.y<groundY){const landedFrom=fallTracking?fallStartY-player.position.y:0;player.position.y=groundY;jumpV=0;onGround=true;if(fallTracking&&landedFrom>3){const fallDamage=Math.min(100,Math.round((landedFrom-2.5)*12));playerHP=Math.max(0,playerHP-fallDamage);updateCombatHud('উঁচু থেকে পড়ার ক্ষতি: -'+fallDamage+' HP');if(playerHP<=0)handlePlayerDeath();}fallTracking=false;}}
@@ -1440,8 +1451,8 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  const slopeX=(hillHeight(player.position.x+slopeStep,player.position.z)-hillHeight(player.position.x-slopeStep,player.position.z))/(2*slopeStep);
  const slopeZ=(hillHeight(player.position.x,player.position.z+slopeStep)-hillHeight(player.position.x,player.position.z-slopeStep))/(2*slopeStep);
  /* Keep the avatar mostly upright on steep slopes; subtle lean only. */
- const slopeLeanZ=Math.max(-.42,Math.min(.42,Math.atan(slopeX)*.48));
- const slopeLeanX=Math.max(-.42,Math.min(.42,-Math.atan(slopeZ)*.48));
+ const slopeLeanZ=Math.max(-.16,Math.min(.16,Math.atan(slopeX)*.18));
+ const slopeLeanX=Math.max(-.16,Math.min(.16,-Math.atan(slopeZ)*.18));
  playerBody.rotation.z=slopeLeanZ;playerBody.rotation.x=slopeLeanX;
  playerBody.position.y=moving&&onGround?Math.sin(clock.elapsedTime*10)*.045:0;
  if(!inWater&&playerLegs.length===2){const stride=moving&&onGround?Math.sin(clock.elapsedTime*10)*.42:0;playerLegs[0].rotation.x=stride;playerLegs[1].rotation.x=-stride;for(const a of playerArms){a.arm.rotation.x=-stride*.75;a.hand.position.y=1.06+Math.sin(clock.elapsedTime*10+(a.side>0?Math.PI:0))*(moving&&onGround?.035:0);}}
@@ -1560,7 +1571,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  }
  requestAnimationFrame(loop);
 }
-updateCombatHud('Combat practice ready · ATTACK / PET');
+updateCombatHud('Combat practice ready · ATTACK / PET');updateHungerHud();
 // Initialize the third-person camera at the spawn point BEFORE the first frame.
 const spawnTarget=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
 const spawnCamera=new THREE.Vector3(
