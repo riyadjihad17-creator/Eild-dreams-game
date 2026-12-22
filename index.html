@@ -1305,12 +1305,14 @@ function interactCreature(){
  let best=null,dist=3.8;
  for(const c of wildCreatures){const d=Math.hypot(player.position.x-c.position.x,player.position.z-c.position.z);if(d<dist){dist=d;best=c;}}
  if(!best){toast('Wild creature-এর কাছে গিয়ে INTERACT চাপো');return;}
- // Prototype bonding interaction: creature is logged as befriended, not a full capture system.
- if(best.userData.befriended){toast(`${best.userData.name} তোমাকে চিনতে পেরেছে`);return;}
- best.userData.befriended=true;bag.captured++;addXP(30);
+ // Bonding recruits the creature as an in-session companion.
+ if(best.userData.befriended){toast(`${best.userData.name} ইতিমধ্যে তোমার Companion`);return;}
+ const bondedCount=wildCreatures.filter(c=>c.userData.befriended).length;
+ if(bondedCount>=3){toast('একসাথে সর্বোচ্চ ৩টি Wild Creature companion রাখা যাবে');return;}
+ best.userData.befriended=true;best.userData.bondedAt=clock.elapsedTime;bag.captured++;addXP(30);
  best.children.forEach((child,i)=>{if(child.isMesh&&i===0)child.material=mat(0x78ad78);});
  if(questStep===4)questStep=5;
- updateSystemsUI();toast(`${best.userData.name} bonded · Creature Log updated`);
+ updateSystemsUI();toast(`${best.userData.name} তোমার Companion হয়েছে · এখন তোমাকে অনুসরণ করবে`);
 }
 const gatherButton=document.getElementById('gatherBtn');
 gatherButton.style.display='none';
@@ -1541,20 +1543,31 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
   resetGuardian();
  }
  let nearby=[];
+ let companionIndex=0;
  for(const wild of wildCreatures){
   const d=wild.userData;d.phase+=dt*2.2;
-  if(clock.elapsedTime>d.nextTurn){d.nextTurn=clock.elapsedTime+2.5+Math.random()*3;d.wanderAngle=Math.random()*Math.PI*2;}
-  const wx=d.originX+Math.cos(d.wanderAngle||0)*2.4, wz=d.originZ+Math.sin(d.wanderAngle||0)*2.4;
-  const ax=wx-wild.position.x,az=wz-wild.position.z,ad=Math.hypot(ax,az);
-  if(ad>.45)moveAvoid(wild,ax/ad*.75*dt,az/ad*.75*dt,.42);
-  wild.position.y=walkHeight(wild.position.x,wild.position.z,.42);
-  wild.rotation.y=Math.atan2(ax,az);
-  wild.position.y+=Math.sin(d.phase)*.025;
+  let ax=0,az=0,ad=0;
+  if(d.befriended){
+   // Bonded creatures become field companions and follow at spaced positions.
+   const slot=companionIndex++;
+   const angle=player.rotation.y+Math.PI+(slot%3-1)*.72;
+   const followX=player.position.x+Math.sin(angle)*(2.7+Math.floor(slot/3)*1.25);
+   const followZ=player.position.z+Math.cos(angle)*(2.7+Math.floor(slot/3)*1.25);
+   ax=followX-wild.position.x;az=followZ-wild.position.z;ad=Math.hypot(ax,az);
+   if(ad>1.15){const step=Math.min(2.5,ad*1.4)*dt;moveAvoid(wild,ax/ad*step,az/ad*step,.42);}
+  }else{
+   if(clock.elapsedTime>d.nextTurn){d.nextTurn=clock.elapsedTime+2.5+Math.random()*3;d.wanderAngle=Math.random()*Math.PI*2;}
+   const wx=d.originX+Math.cos(d.wanderAngle||0)*2.4, wz=d.originZ+Math.sin(d.wanderAngle||0)*2.4;
+   ax=wx-wild.position.x;az=wz-wild.position.z;ad=Math.hypot(ax,az);
+   if(ad>.45)moveAvoid(wild,ax/ad*.75*dt,az/ad*.75*dt,.42);
+  }
+  wild.position.y=walkHeight(wild.position.x,wild.position.z,.42)+Math.sin(d.phase)*.025;
+  if(ad>.15)wild.rotation.y=Math.atan2(ax,az);
   const playerDist=Math.hypot(player.position.x-wild.position.x,player.position.z-wild.position.z);
-  if(playerDist<13)nearby.push({name:d.name,dist:playerDist});
+  if(playerDist<13)nearby.push({name:d.name,dist:playerDist,bonded:!!d.befriended});
  }
  nearby.sort((a,b)=>a.dist-b.dist);
- document.getElementById('creaturePanel').textContent=nearby.length?`কাছের Creature: ${nearby.slice(0,3).map(c=>c.name).join(' · ')}`:'Creature Log: ৫টি প্রাথমিক প্রজাতি তৈরি';
+ document.getElementById('creaturePanel').textContent=nearby.length?`কাছের Creature: ${nearby.slice(0,3).map(c=>c.bonded?'♥ '+c.name:c.name).join(' · ')}`:'Creature Log: ৫টি প্রাথমিক প্রজাতি তৈরি';
  const target=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
  const cp= new THREE.Vector3(target.x+Math.sin(camYaw)*10,target.y+4.2,target.z+Math.cos(camYaw)*10);
  const lookTarget=new THREE.Vector3(target.x,target.y+Math.sin(camPitch)*9,target.z);
