@@ -532,7 +532,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),groundMat); ground.
 const hills=[
  {x:-22,z:-18,rx:17,rz:15,h:12},{x:22,z:-27,rx:18,rz:16,h:16},
  {x:43,z:7,rx:17,rz:18,h:13},{x:-42,z:20,rx:19,rz:17,h:15},
- {x:5,z:42,rx:22,rz:16,h:11},
+ {x:5,z:42,rx:22,rz:16,h:11},{x:-72,z:-18,rx:23,rz:23,h:25},
  {x:65,z:-55,rx:20,rz:22,h:19},{x:-72,z:-55,rx:23,rz:20,h:21},
  {x:72,z:55,rx:24,rz:19,h:8},{x:-72,z:52,rx:21,rz:22,h:14}
 ];
@@ -1311,6 +1311,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
   player.rotation.y+=angleDiff*(1-Math.exp(-13*dt));
  }
  const groundY=hillHeight(player.position.x,player.position.z);
+ if(!inWater&&onGround&&player.position.y-groundY>.3&&!fallTracking){fallStartY=player.position.y;fallTracking=true;onGround=false;}
  if(inWater){jumpV=0;onGround=false;player.position.y+=(-.78+Math.sin(clock.elapsedTime*2.6)*.045-player.position.y)*(1-Math.exp(-5*dt));playerBody.rotation.x=-.12+Math.sin(clock.elapsedTime*2.6)*.025;swimPhase+=dt*7;playerLegs.forEach((leg,i)=>leg.rotation.x=Math.sin(swimPhase+(i?Math.PI:0))*.72);playerArms.forEach((a,i)=>{a.arm.rotation.x=Math.sin(swimPhase+(i?Math.PI:0)+Math.PI/2)*.62;a.hand.position.y=1.06+Math.sin(swimPhase+(i?Math.PI:0))*.08;});}
  else{jumpV-=16*dt;player.position.y+=jumpV*dt;if(player.position.y<groundY){const landedFrom=fallTracking?fallStartY-player.position.y:0;player.position.y=groundY;jumpV=0;onGround=true;if(fallTracking&&landedFrom>3){const fallDamage=Math.min(100,Math.round((landedFrom-2.5)*12));playerHP=Math.max(0,playerHP-fallDamage);updateCombatHud('উঁচু থেকে পড়ার ক্ষতি: -'+fallDamage+' HP');if(playerHP<=0)handlePlayerDeath();}fallTracking=false;}}
  const slopeStep=.45;
@@ -1371,11 +1372,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
    guardian.userData.attackClock=0;
    playerHP=Math.max(0,playerHP-7);
    updateCombatHud(playerHP===0?'Player tired · practice reset available':'Guardian-এর practice pulse লেগেছে');
-   if(playerHP===0){
-    playerHP=100;
-    guardian.position.set(0,hillHeight(0,5),5);
-    updateCombatHud('Practice reset · Player HP restored');
-   }
+   if(playerHP===0)handlePlayerDeath();
   }
   if(petCommand && gd<7 && guardian.userData.hp>0){
    const petDx=guardian.position.x-cat.position.x,petDz=guardian.position.z-cat.position.z;
