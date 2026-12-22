@@ -1120,8 +1120,7 @@ function buildBase(){
   // timber frame and plaster walls; front wall leaves a real doorway opening
   const H=3.15,W=8,wallY=2.05;
   part(new THREE.BoxGeometry(W,H,.22),plaster,0,wallY,-4);
-  part(new THREE.BoxGeometry(.22,H,2.55),plaster,-4,wallY,0);
-  part(new THREE.BoxGeometry(.22,H,2.55),plaster,4,wallY,0);
+  for(const x of [-4,4]){part(new THREE.BoxGeometry(.22,H,2.65),plaster,x,wallY,-2.65);part(new THREE.BoxGeometry(.22,H,2.65),plaster,x,wallY,2.65);part(new THREE.BoxGeometry(.22,.72,2.05),plaster,x,.88,0);part(new THREE.BoxGeometry(.22,.82,2.05),plaster,x,3.38,0);}
   // side windows: glass, thick wooden frame and cross bars
   for(const x of [-4.02,4.02]){
    const side=x<0?-1:1;
@@ -1132,8 +1131,7 @@ function buildBase(){
    part(new THREE.BoxGeometry(.14,.1,1.6),wood,x,2.25,0);
   }
   // front facade with centered door opening
-  part(new THREE.BoxGeometry(2.45,H,.22),plaster,-2.78,wallY,4);
-  part(new THREE.BoxGeometry(2.45,H,.22),plaster,2.78,wallY,4);
+  for(const cx of [-2.45,2.45]){part(new THREE.BoxGeometry(.58,H,.22),plaster,cx-1.03,wallY,4);part(new THREE.BoxGeometry(.58,H,.22),plaster,cx+1.03,wallY,4);part(new THREE.BoxGeometry(1.48,.72,.22),plaster,cx,1.0,4);part(new THREE.BoxGeometry(1.48,.82,.22),plaster,cx,3.28,4);}
   part(new THREE.BoxGeometry(3.1,.48,.22),plaster,0,3.38,4);
   // rear and front corner timber posts
   for(const x of [-4,4])for(const z of [-4,4])part(new THREE.BoxGeometry(.28,3.55,.28),wood,x,2.15,z);
