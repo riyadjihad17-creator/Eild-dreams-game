@@ -523,8 +523,8 @@ renderer.domElement.style.cssText='position:fixed;inset:0;width:100vw;height:100
 document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff3ff,0x536044,2));
 const sun=new THREE.DirectionalLight(0xfff1d6,2.2); sun.position.set(-25,45,20); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
-const mat=(c,r=.9)=>new THREE.MeshBasicMaterial({color:c});
-const groundMat=new THREE.MeshBasicMaterial({color:0x557b3e,side:THREE.DoubleSide}), roadMat=mat(0x9a8b70), rockMat=mat(0x777b7b), barkMat=mat(0x65452b), leafMat=mat(0x285b35), skinMat=mat(0xd6a477), shirtMat=mat(0x315b9a), pantsMat=mat(0x28313d), catMat=mat(0xc9a36b);
+const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:.02});
+const groundMat=new THREE.MeshStandardMaterial({color:0x557b3e,roughness:1,side:THREE.DoubleSide}), roadMat=mat(0x9a8b70), rockMat=mat(0x777b7b), barkMat=mat(0x65452b), leafMat=mat(0x285b35), skinMat=mat(0xd6a477), shirtMat=mat(0x315b9a), pantsMat=mat(0x28313d), catMat=mat(0xc9a36b);
 window.WD_ENGINE_STAGE='WORLD_BUILDING';
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),groundMat); ground.rotation.x=-Math.PI/2; ground.position.y=-1.0; ground.receiveShadow=true; scene.add(ground);
 
@@ -544,6 +544,12 @@ function hillHeight(x,z){
  }
  return y;
 }
+// Sample the whole foot area, not just the avatar's center, to prevent uphill-side clipping.
+function walkHeight(x,z,r=.48){
+ let y=hillHeight(x,z);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;y=Math.max(y,hillHeight(x+Math.cos(a)*r,z+Math.sin(a)*r));}
+ return y;
+}
 function biomeAt(x,z){
  if(z>63)return 'ocean-coast';
  if(x < -48 && z < 12)return 'volcano';
@@ -560,7 +566,7 @@ for(let i=0;i<pos.count;i++){
  const c=biomeColors[biomeAt(x,z)];colors.push(c.r,c.g,c.b);
 }
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainGeo.computeVertexNormals();
-const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide})); terrain.receiveShadow=true; scene.add(terrain);
+const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.98,metalness:0,side:THREE.DoubleSide})); terrain.receiveShadow=true; scene.add(terrain);
 // Volcano: dark cone, crater rim, lava lake and glowing eruption plume.
 const volcano=new THREE.Group();volcano.position.set(-72,0,-18);scene.add(volcano);
 const volcanoRock=new THREE.Mesh(new THREE.CylinderGeometry(3.2,23,27,24,1,true),new THREE.MeshStandardMaterial({color:0x292629,roughness:1,side:THREE.DoubleSide}));volcanoRock.position.y=13.2;volcano.add(volcanoRock);
@@ -681,7 +687,7 @@ for(const side of [-1,1]){
  eye.position.set(side*.105,2.18,.255);playerBody.add(eye);
 }
 for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.72,4,8),pantsMat);leg.position.set(x,.47,0);leg.castShadow=true;playerBody.add(leg);playerLegs.push(leg);}
-player.position.set(0,hillHeight(0,12),12);
+player.position.set(0,walkHeight(0,12),12);
 
 // Cat pet, offset beside player; independent body/head with clear spacing.
 window.WD_ENGINE_STAGE='PLAYER_READY';
@@ -695,7 +701,7 @@ for(const x of [-.32,.32])for(const z of [-.48,.48]){const leg=new THREE.Mesh(ne
 cat.position.set(1.8,hillHeight(1.8,14),14);
 
 // movement and obstacle avoidance
-const keys={};let yaw=0,camYaw=0,camPitch=.38,jumpV=0,onGround=true;
+const keys={};let yaw=0,camYaw=0,camPitch=.08,jumpV=0,onGround=true;
 let fallStartY=0,fallTracking=false,swimPhase=0,volcanoDamageClock=0;
 // Smoothed movement velocity and camera follow for a more natural third-person feel.
 let moveVelX=0,moveVelZ=0;
@@ -748,7 +754,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 renderer.domElement.addEventListener('pointermove',e=>{
  if(cameraPointerId===e.pointerId && touchX!==null){
   camYaw-=(e.clientX-touchX)*.006;
-  camPitch=Math.max(-.72,Math.min(.95,camPitch+(e.clientY-touchY)*.003));
+  camPitch=Math.max(-.48,Math.min(1.08,camPitch-(e.clientY-touchY)*.004));
   touchX=e.clientX;touchY=e.clientY;
  }
 });
@@ -1234,7 +1240,7 @@ document.getElementById('craftOverlay')?.addEventListener('click',e=>{if(e.targe
 function craftItem(){openCrafting();}
 
 let recoveryChest=null;
-function handlePlayerDeath(){if(recoveryChest){toast('আগের Recovery Chest আগে সংগ্রহ করো');playerHP=35;return;}const loot={bag:{...bag},main:mainInventory.map(x=>({...x})),backpack:backpack.map(x=>({...x}))};for(const k of Object.keys(bag))bag[k]=0;mainInventory.splice(0);backpack.splice(0);const chest=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.05,.72,.78),new THREE.MeshStandardMaterial({color:0x80512c,roughness:.75}));box.position.y=.42;chest.add(box);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.1,.18,.83),new THREE.MeshStandardMaterial({color:0xb77a3d,roughness:.7}));lid.position.y=.86;chest.add(lid);const lock=new THREE.Mesh(new THREE.BoxGeometry(.18,.22,.08),new THREE.MeshStandardMaterial({color:0xf3c85a,metalness:.65,roughness:.3}));lock.position.set(0,.68,.43);chest.add(lock);chest.position.set(player.position.x,hillHeight(player.position.x,player.position.z),player.position.z);scene.add(chest);recoveryChest={group:chest,loot,expires:clock.elapsedTime+2400};player.position.set(0,hillHeight(0,12),12);playerHP=100;fallTracking=false;jumpV=0;onGround=true;updateCombatHud('জিনিস Recovery Chest-এ রাখা হয়েছে · কাছে গিয়ে INTERACT চাপো');toast('Recovery Chest তৈরি হয়েছে · ৪০ মিনিটের মধ্যে সংগ্রহ করো');renderInventory();}
+function handlePlayerDeath(){if(recoveryChest){toast('আগের Recovery Chest আগে সংগ্রহ করো');playerHP=35;return;}const loot={bag:{...bag},main:mainInventory.map(x=>({...x})),backpack:backpack.map(x=>({...x}))};for(const k of Object.keys(bag))bag[k]=0;mainInventory.splice(0);backpack.splice(0);const chest=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.05,.72,.78),new THREE.MeshStandardMaterial({color:0x80512c,roughness:.75}));box.position.y=.42;chest.add(box);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.1,.18,.83),new THREE.MeshStandardMaterial({color:0xb77a3d,roughness:.7}));lid.position.y=.86;chest.add(lid);const lock=new THREE.Mesh(new THREE.BoxGeometry(.18,.22,.08),new THREE.MeshStandardMaterial({color:0xf3c85a,metalness:.65,roughness:.3}));lock.position.set(0,.68,.43);chest.add(lock);chest.position.set(player.position.x,hillHeight(player.position.x,player.position.z),player.position.z);scene.add(chest);recoveryChest={group:chest,loot,expires:clock.elapsedTime+2400};player.position.set(0,walkHeight(0,12),12);playerHP=100;fallTracking=false;jumpV=0;onGround=true;updateCombatHud('জিনিস Recovery Chest-এ রাখা হয়েছে · কাছে গিয়ে INTERACT চাপো');toast('Recovery Chest তৈরি হয়েছে · ৪০ মিনিটের মধ্যে সংগ্রহ করো');renderInventory();}
 function interactCreature(){
  if(recoveryChest){const rd=Math.hypot(player.position.x-recoveryChest.group.position.x,player.position.z-recoveryChest.group.position.z);if(rd<4.2){const l=recoveryChest.loot;Object.assign(bag,l.bag);mainInventory.push(...l.main);backpack.push(...l.backpack);scene.remove(recoveryChest.group);recoveryChest=null;renderInventory();updateSystemsUI();toast('Recovery Chest থেকে সব জিনিস ফিরে পেয়েছ!');return;}}
  let best=null,dist=3.8;
@@ -1378,7 +1384,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
   const angleDiff=Math.atan2(Math.sin(desiredYaw-player.rotation.y),Math.cos(desiredYaw-player.rotation.y));
   player.rotation.y+=angleDiff*(1-Math.exp(-13*dt));
  }
- const groundY=hillHeight(player.position.x,player.position.z);
+ const groundY=walkHeight(player.position.x,player.position.z,.52);
  if(!inWater&&onGround&&player.position.y-groundY>.3&&!fallTracking){fallStartY=player.position.y;fallTracking=true;onGround=false;}
  if(inWater){jumpV=0;onGround=false;player.position.y+=(-.78+Math.sin(clock.elapsedTime*2.6)*.045-player.position.y)*(1-Math.exp(-5*dt));playerBody.rotation.x=-.12+Math.sin(clock.elapsedTime*2.6)*.025;swimPhase+=dt*7;playerLegs.forEach((leg,i)=>leg.rotation.x=Math.sin(swimPhase+(i?Math.PI:0))*.72);playerArms.forEach((a,i)=>{a.arm.rotation.x=Math.sin(swimPhase+(i?Math.PI:0)+Math.PI/2)*.62;a.hand.position.y=1.06+Math.sin(swimPhase+(i?Math.PI:0))*.08;});}
  else{jumpV-=16*dt;player.position.y+=jumpV*dt;if(player.position.y<groundY){const landedFrom=fallTracking?fallStartY-player.position.y:0;player.position.y=groundY;jumpV=0;onGround=true;if(fallTracking&&landedFrom>3){const fallDamage=Math.min(100,Math.round((landedFrom-2.5)*12));playerHP=Math.max(0,playerHP-fallDamage);updateCombatHud('উঁচু থেকে পড়ার ক্ষতি: -'+fallDamage+' HP');if(playerHP<=0)handlePlayerDeath();}fallTracking=false;}}
@@ -1386,8 +1392,8 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  const slopeX=(hillHeight(player.position.x+slopeStep,player.position.z)-hillHeight(player.position.x-slopeStep,player.position.z))/(2*slopeStep);
  const slopeZ=(hillHeight(player.position.x,player.position.z+slopeStep)-hillHeight(player.position.x,player.position.z-slopeStep))/(2*slopeStep);
  /* Keep the avatar mostly upright on steep slopes; subtle lean only. */
- const slopeLeanZ=Math.max(-.16,Math.min(.16,Math.atan(-slopeX)*.14));
- const slopeLeanX=Math.max(-.16,Math.min(.16,Math.atan(slopeZ)*.14));
+ const slopeLeanZ=Math.max(-.42,Math.min(.42,Math.atan(slopeX)*.48));
+ const slopeLeanX=Math.max(-.42,Math.min(.42,-Math.atan(slopeZ)*.48));
  playerBody.rotation.z=slopeLeanZ;playerBody.rotation.x=slopeLeanX;
  playerBody.position.y=moving&&onGround?Math.sin(clock.elapsedTime*10)*.045:0;
  if(!inWater&&playerLegs.length===2){const stride=moving&&onGround?Math.sin(clock.elapsedTime*10)*.42:0;playerLegs[0].rotation.x=stride;playerLegs[1].rotation.x=-stride;for(const a of playerArms){a.arm.rotation.x=-stride*.75;a.hand.position.y=1.06+Math.sin(clock.elapsedTime*10+(a.side>0?Math.PI:0))*(moving&&onGround?.035:0);}}
@@ -1399,7 +1405,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  const desiredZ=player.position.z+Math.cos(player.rotation.y+1.0)*2.1;
  const vx=desiredX-cat.position.x,vz=desiredZ-cat.position.z,dist=Math.hypot(vx,vz);
  if(dist>.8){const speed=Math.min(4.8,dist*2.2);moveAvoid(cat,vx/dist*speed*dt,vz/dist*speed*dt,.42);}
- cat.position.y=hillHeight(cat.position.x,cat.position.z);
+ cat.position.y=walkHeight(cat.position.x,cat.position.z,.42);
  if(dist>.25)cat.rotation.y=Math.atan2(vx,vz);
  // Cat locomotion: four articulated legs, body bounce and tail sway follow actual travel.
  const catTravel=Math.hypot(cat.position.x-catPrevX,cat.position.z-catPrevZ)/Math.max(dt,.001);
@@ -1420,7 +1426,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  if(guardian.userData.alive){
   const gx=player.position.x-guardian.position.x,gz=player.position.z-guardian.position.z;
   const gd=Math.hypot(gx,gz),guardianBeforeX=guardian.position.x,guardianBeforeZ=guardian.position.z;
-  if(gd>2.7 && gd<16){const chase=Math.min(1.35*dt,(gd-2.6));moveAvoid(guardian,gx/(gd||1)*chase,gz/(gd||1)*chase,.62);guardian.position.y=hillHeight(guardian.position.x,guardian.position.z);guardian.rotation.y=Math.atan2(gx,gz);}
+  if(gd>2.7 && gd<16){const chase=Math.min(1.35*dt,(gd-2.6));moveAvoid(guardian,gx/(gd||1)*chase,gz/(gd||1)*chase,.62);guardian.position.y=walkHeight(guardian.position.x,guardian.position.z,.62);guardian.rotation.y=Math.atan2(gx,gz);}
   const guardianMoving=Math.hypot(guardian.position.x-guardianBeforeX,guardian.position.z-guardianBeforeZ)>.001;
   if(guardianMoving){
    guardianWalkPhase+=dt*5.2;
@@ -1449,7 +1455,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
    if(petDist>1.65){
     const petStep=Math.min(3.2*dt,petDist-1.5);
     moveAvoid(cat,petDx/(petDist||1)*petStep,petDz/(petDist||1)*petStep,.42);
-    cat.position.y=hillHeight(cat.position.x,cat.position.z);
+    cat.position.y=walkHeight(cat.position.x,cat.position.z,.42);
     cat.rotation.y=Math.atan2(petDx,petDz);
    }else{
     combatTime+=dt;
@@ -1477,7 +1483,7 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
   const wx=d.originX+Math.cos(d.wanderAngle||0)*2.4, wz=d.originZ+Math.sin(d.wanderAngle||0)*2.4;
   const ax=wx-wild.position.x,az=wz-wild.position.z,ad=Math.hypot(ax,az);
   if(ad>.45)moveAvoid(wild,ax/ad*.75*dt,az/ad*.75*dt,.42);
-  wild.position.y=hillHeight(wild.position.x,wild.position.z);
+  wild.position.y=walkHeight(wild.position.x,wild.position.z,.42);
   wild.rotation.y=Math.atan2(ax,az);
   wild.position.y+=Math.sin(d.phase)*.025;
   const playerDist=Math.hypot(player.position.x-wild.position.x,player.position.z-wild.position.z);
@@ -1486,13 +1492,14 @@ const dt=Math.min(clock.getDelta(),.04);updateWeatherAndTime(dt);updateTreeEffec
  nearby.sort((a,b)=>a.dist-b.dist);
  document.getElementById('creaturePanel').textContent=nearby.length?`কাছের Creature: ${nearby.slice(0,3).map(c=>c.name).join(' · ')}`:'Creature Log: ৫টি প্রাথমিক প্রজাতি তৈরি';
  const target=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
- const cp= new THREE.Vector3(target.x+Math.sin(camYaw)*10*Math.cos(camPitch),target.y+Math.sin(camPitch)*7,target.z+Math.cos(camYaw)*10*Math.cos(camPitch));
- /* Stable third-person camera: avoid aggressive ridge lifting that can point into the sky/terrain. */
+ const cp= new THREE.Vector3(target.x+Math.sin(camYaw)*10,target.y+4.2,target.z+Math.cos(camYaw)*10);
+ const lookTarget=new THREE.Vector3(target.x,target.y+Math.sin(camPitch)*9,target.z);
+ /* Keep the camera above terrain while independently aiming high enough to see the sky. */
  const cameraBlend=1-Math.exp(-7.5*dt);
  camera.position.lerp(cp,cameraBlend);
  const localGround=hillHeight(camera.position.x,camera.position.z);
  if(camera.position.y<localGround+.35)camera.position.y=localGround+.35;
- camera.lookAt(target);
+ camera.lookAt(lookTarget);
  const biomeNames={forest:'Forest',snow:'Snow Region',desert:'Desert',volcano:'Volcanic Region',island:'Island', 'ocean-coast':'Ocean Coast'};
  document.getElementById('status').textContent=`${biomeNames[biomeAt(player.position.x,player.position.z)]} · উচ্চতা ${groundY.toFixed(1)}m · ${moving?'চলছে':'অন্বেষণ করো'}`;
  renderer.render(scene,camera);
