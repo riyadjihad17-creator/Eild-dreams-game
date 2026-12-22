@@ -831,6 +831,18 @@ function loop(){
  renderer.render(scene,camera);
 }
 updateCombatHud('Combat practice ready · ATTACK / PET');
+// Initialize the third-person camera at the spawn point BEFORE the first frame.
+const spawnTarget=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
+const spawnCamera=new THREE.Vector3(
+ spawnTarget.x+Math.sin(camYaw)*10*Math.cos(camPitch),
+ spawnTarget.y+4+Math.sin(camPitch)*7,
+ spawnTarget.z+Math.cos(camYaw)*10*Math.cos(camPitch)
+);
+camera.position.copy(spawnCamera);
+camera.lookAt(spawnTarget);
+camera.updateProjectionMatrix();
+// Draw the complete world synchronously before entering the animation loop.
+renderer.render(scene,camera);
 loop();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 })();
