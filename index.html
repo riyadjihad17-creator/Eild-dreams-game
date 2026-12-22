@@ -81,8 +81,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9cc8dc;fon
 .wdSub{font-size:clamp(13px,2.4vw,17px);color:#c6d8d3;letter-spacing:1.5px}
 .wdDivider{height:1px;background:linear-gradient(90deg,transparent,#a8c9b6aa,transparent);margin:26px 0}
 .wdLoadTrack{height:7px;border-radius:99px;background:#ffffff20;overflow:hidden;margin:22px auto 10px;max-width:360px}
-.wdLoadFill{height:100%;width:35%;border-radius:99px;background:linear-gradient(90deg,#8ebd91,#e1d5a0);animation:wdLoad 1.8s ease-in-out infinite alternate}
-@keyframes wdLoad{from{width:18%}to{width:92%}}
+.wdLoadFill{height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,#8ebd91,#e1d5a0);transform:translateX(-110%);animation:wdLoadSweep 1.35s linear infinite;will-change:transform}
+@keyframes wdLoadSweep{from{transform:translateX(-110%)}to{transform:translateX(275%)}}
+@media(prefers-reduced-motion:reduce){.wdLoadFill{animation:none;transform:translateX(0);width:100%}}
 #wdLoadText{font-size:12px;color:#c0d4cd;letter-spacing:1px}
 #wdStart{display:none;margin:25px auto 0;min-width:min(300px,80%);border:1px solid #d4e8c5;border-radius:14px;padding:16px 26px;color:#102820;background:linear-gradient(135deg,#e3d9a7,#a9d1a4);font-size:16px;font-weight:900;letter-spacing:2px;box-shadow:0 8px 26px #0005}
 #wdStart:active{transform:scale(.98)}
@@ -120,7 +121,7 @@ body.wd-menu #hud,body.wd-menu #help,body.wd-menu #pad,body.wd-menu #jump,body.w
  <div class="wdLogo">WILD<br>DREAMS</div>
  <div class="wdSub">EXPLORE · SURVIVE · DISCOVER</div>
  <div class="wdDivider"></div>
- <div id="wdLoadText">PREPARING YOUR WORLD…</div>
+ <div id="wdLoadText">LOADING GAME WORLD…</div>
  <div class="wdLoadTrack" id="wdLoadTrack"><div class="wdLoadFill"></div></div>
  <button id="wdStart">START GAME&nbsp; ▶</button>
  <div id="wdMenuActions">
