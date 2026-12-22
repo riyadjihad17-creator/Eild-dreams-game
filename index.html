@@ -788,7 +788,7 @@ const creatureDefs=[
  {id:'tidefin',name:'Tidefin',biome:'ocean-coast',color:0x4e9eb2,accent:0xd2e9df,x:15,z:70,kind:'fin'}
 ];
 function makeWildCreature(def){
- const g=new THREE.Group();g.position.set(def.x,hillHeight(def.x,def.z),def.z);g.userData={...def,phase:Math.random()*6.28,originX:def.x,originZ:def.z,nextTurn:0};
+ const g=new THREE.Group();g.position.set(def.x,hillHeight(def.x,def.z),def.z);g.userData={...def,hp:45,maxHp:45,defeated:false,phase:Math.random()*6.28,originX:def.x,originZ:def.z,nextTurn:0};
  const base=mat(def.color),accent=mat(def.accent),dark=mat(0x20252a);
  const body=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),base);body.scale.set(.62,.48,.92);body.position.y=.72;g.add(body);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),base);head.position.set(0,1.12,.78);g.add(head);
@@ -860,19 +860,22 @@ function inFrontOfPlayer(target,maxDistance){
  return dot>-.15;
 }
 function playerAttack(){
- if(attackCooldown>0 || !guardian.userData.alive)return;
+ if(attackCooldown>0)return;
+ let wildTarget=null,wildDistance=Infinity;
+ for(const wild of wildCreatures){if(wild.userData.defeated)continue;const d=Math.hypot(player.position.x-wild.position.x,player.position.z-wild.position.z);if(d<wildDistance&&inFrontOfPlayer(wild,3.8)){wildTarget=wild;wildDistance=d;}}
+ const guardianTarget=guardian.userData.alive&&inFrontOfPlayer(guardian,3.8);
+ if(!guardianTarget&&!wildTarget){toast('শত্রু Creature বা Guardian-এর দিকে মুখ করে কাছে গিয়ে ATTACK চাপো');return;}
  attackCooldown=.65;triggerToolSwing();
- if(inFrontOfPlayer(guardian,3.8)){
-  guardian.userData.hp=Math.max(0,guardian.userData.hp-24);
-  guardian.userData.flash=.18;
-  guardianBody.material=guardianGlow;
-  updateCombatHud(guardian.userData.hp===0?'Guardian প্রশিক্ষণে পরাজিত!':'Player-এর Energy Strike লেগেছে!');
-  if(guardian.userData.hp===0){
-   guardian.userData.alive=false;guardian.userData.respawnAt=clock.elapsedTime+15;
-   guardian.visible=false;
-   updateCombatHud('Training complete · Guardian defeated · ১৫ সেকেন্ড পর নির্দিষ্ট Spawn-এ ফিরবে');
-  }
- }else updateCombatHud('আরও কাছে এসে Guardian-এর দিকে মুখ করো');
+ if(guardianTarget&&(!wildTarget||Math.hypot(player.position.x-guardian.position.x,player.position.z-guardian.position.z)<=wildDistance)){
+  guardian.userData.hp=Math.max(0,guardian.userData.hp-24);guardian.userData.flash=.18;guardianBody.material=guardianGlow;
+  if(guardian.userData.hp===0){guardian.userData.alive=false;guardian.userData.respawnAt=clock.elapsedTime+15;guardian.visible=false;updateCombatHud('Training complete · Guardian defeated · ১৫ সেকেন্ড পর ফিরবে');}
+  else updateCombatHud('Player-এর Energy Strike লেগেছে!');
+ }else{
+  const d=wildTarget.userData;d.hp=Math.max(0,d.hp-24);d.flash=.16;
+  wildTarget.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive)o.material.emissive.setHex(0x552222);});
+  if(d.hp===0){d.defeated=true;wildTarget.visible=false;bag.captured=Math.max(0,bag.captured);addXP(20);updateSystemsUI();updateCombatHud(d.name+' defeated · +20 XP');}
+  else updateCombatHud(d.name+' · HP '+d.hp+'/'+d.maxHp);
+ }
 }
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();playerAttack();});
 commandButton.addEventListener('pointerdown',e=>{
