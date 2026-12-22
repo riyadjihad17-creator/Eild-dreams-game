@@ -787,6 +787,12 @@ for(const sx of [-1,1]){
 const guardianTail=new THREE.Mesh(new THREE.ConeGeometry(.25,1.25,8),guardianDark);guardianTail.position.set(0,1.15,-.92);guardianTail.rotation.x=-Math.PI/2;guardian.add(guardianTail);
 const guardianCore=new THREE.Mesh(new THREE.SphereGeometry(.23,14,10),guardianGlow);
 guardianCore.position.set(0,1.85,.99);guardian.add(guardianCore);
+// Layered creature details: mane, shoulder plates, brow ridges, claws and back spines.
+const guardianMane=mat(0x354f50),guardianHorn=mat(0xd0b98a);
+for(let i=0;i<7;i++){const mane=new THREE.Mesh(new THREE.ConeGeometry(.22,.62,7),guardianMane);const a=(i/7)*Math.PI*2;mane.position.set(Math.cos(a)*.58,2.05+Math.sin(a)*.28,-.12);mane.rotation.z=-Math.cos(a)*.55;mane.rotation.x=Math.sin(a)*.35;guardian.add(mane);}
+for(const sx of [-1,1]){const plate=new THREE.Mesh(new THREE.SphereGeometry(.36,12,9),guardianGlow);plate.scale.set(1,.42,.8);plate.position.set(sx*.68,2.15,.12);guardian.add(plate);const brow=new THREE.Mesh(new THREE.BoxGeometry(.25,.09,.12),guardianHorn);brow.position.set(sx*.27,2.98,.66);guardian.add(brow);for(let k=0;k<3;k++){const claw=new THREE.Mesh(new THREE.ConeGeometry(.055,.2,6),guardianHorn);claw.position.set(sx*(.95+k*.04),1.13,.28+k*.12);claw.rotation.x=Math.PI;guardian.add(claw);}}
+for(let i=0;i<4;i++){const spine=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,6),guardianGlow);spine.position.set(0,2.45,-.55+i*.28);spine.rotation.x=-.25;guardian.add(spine);}
+guardian.scale.setScalar(1.28);
 guardian.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
 scene.add(guardian);
 guardian.userData={hp:100,maxHp:100,alive:true,attackClock:0,flash:0};
@@ -869,6 +875,11 @@ function updateHeldEquipment(item=equippedItem){
   make(new THREE.CylinderGeometry(.16,.2,.42,10),glow,0,.22,0);
   make(new THREE.CylinderGeometry(.09,.09,.13,8),metal,0,.49,0);
   make(new THREE.SphereGeometry(.12,10,8),glow,0,.23,.02);
+  make(new THREE.BoxGeometry(.2,.07,.04),metal,0,.37,.19);
+ }else if(item.type==='food'||id.includes('berry')||id.includes('fruit')){
+  make(new THREE.SphereGeometry(.2,12,10),mat(0xb93645),0,.22,0);
+  make(new THREE.SphereGeometry(.12,10,8),mat(0xe35b55),.12,.28,.04);
+  make(new THREE.ConeGeometry(.09,.2,7),mat(0x4f9a50),0,.43,0,0,0,.2);
  }else if(item.type==='tool'){
   make(new THREE.BoxGeometry(.28,.48,.22),wood,0,.3,0);
   make(new THREE.BoxGeometry(.36,.12,.26),metal,0,.58,0);
@@ -899,16 +910,29 @@ function useSelected(){
  const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}
  if(item.type==='food'||item.type==='potion'){
   item.qty--;if(item.qty<=0){const arr=selectedInventory.kind==='main'?mainInventory:backpack;arr.splice(arr.findIndex(x=>x.id===item.id),1);selectedInventory=null;}
+  if(equippedItem?.id===item.id){equippedItem=null;updateHeldEquipment();}
   if(item.type==='potion'){playerHP=Math.min(100,playerHP+35);updateCombatHud('Potion used · +35 HP');}else{playerHP=Math.min(100,playerHP+8);updateCombatHud('Food used · +8 HP');}
-  toast(item.type==='food'?'Food used · +8 HP':'Potion used · +35 HP');renderInventory();return;
+  toast(item.type==='food'?'Fruit eaten · +8 HP':'Potion used · +35 HP');renderInventory();return;
  }
  if(selectedInventory.kind==='backpack'){toast('এই Tool/Weapon ব্যবহার করতে Main Inventory-তে Transfer করো');return;}
  if(!['tool','weapon','armor'].includes(item.type)){toast('এই item সরাসরি ব্যবহারযোগ্য নয়');return;}
- equippedItem={id:item.id,name:item.name,type:item.type};updateHeldEquipment();renderInventory();toast(`${item.name} equipped`);
+ equippedItem={id:item.id,name:item.name,type:item.type};updateHeldEquipment();renderInventory();toast(item.name+' equipped');
 }
-function equipSelected(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}if(selectedInventory.kind!=='main'){toast('আগে Main Inventory-তে Transfer করো');return;}if(!['tool','weapon','armor'].includes(item.type)){toast('এই item equip করা যায় না');return;}equippedItem={id:item.id,name:item.name,type:item.type};updateHeldEquipment();renderInventory();toast(`${item.name} equipped`);}
+function equipSelected(){
+ const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}
+ if(!['tool','weapon','armor','food','potion'].includes(item.type)){toast('এই item হাতে নেওয়া যায় না');return;}
+ equippedItem={id:item.id,name:item.name,type:item.type};updateHeldEquipment();renderInventory();toast(item.name+' হাতে নেওয়া হয়েছে');
+}
 function setQuickSlot(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}const slot=quickSlots.findIndex(q=>q&&q.id===item.id);const free=quickSlots.findIndex(q=>!q);const i=slot>=0?slot:free;if(i<0){toast('সব Quick Slot ভর্তি · আগে একটি slot খালি করো');return;}quickSlots[i]={id:item.id,name:item.name,kind:selectedInventory.kind};renderInventory();toast(`${item.name} · Quick Slot ${i+1}`);}
-function useQuickSlot(i){const q=quickSlots[i];if(!q){toast('এই Quick Slot খালি');return;}const arr=q.kind==='main'?mainInventory:backpack;const item=arr.find(x=>x.id===q.id);if(!item){quickSlots[i]=null;renderInventory();toast('Item পাওয়া যায়নি');return;}selectedInventory={id:item.id,kind:q.kind};useSelected();}
+function useQuickSlot(i){
+ const q=quickSlots[i];if(!q){toast('এই Quick Slot খালি');return;}
+ const arr=q.kind==='main'?mainInventory:backpack;const item=arr.find(x=>x.id===q.id);
+ if(!item){quickSlots[i]=null;renderInventory();toast('Item পাওয়া যায়নি');return;}
+ selectedInventory={id:item.id,kind:q.kind};
+ if(['food','potion','tool','weapon','armor'].includes(item.type)){
+  equippedItem={id:item.id,name:item.name,type:item.type};updateHeldEquipment();renderInventory();toast(item.name+' হাতে নেওয়া হয়েছে · USE চাপলে খাবে');
+ }else useSelected();
+}
 function dropSelected(){const item=selectedItem();if(!item){toast('আগে একটি item নির্বাচন করো');return;}const arr=selectedInventory.kind==='main'?mainInventory:backpack;arr.splice(arr.findIndex(x=>x.id===item.id),1);for(let i=0;i<4;i++)if(quickSlots[i]?.id===item.id)quickSlots[i]=null;if(equippedItem?.id===item.id){equippedItem=null;updateHeldEquipment();}selectedInventory=null;renderInventory();toast(`${item.name} dropped (prototype)`);}
 
 let playerLevel=1,playerXP=0,baseLevel=0,baseGroup=null,questStep=0,weatherMode='CLEAR',timeMode='DAY';
